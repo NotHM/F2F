@@ -1,0 +1,6 @@
+{
+  "name": "3DCP Naval CAD Workbench — Turtle, Mother & Daughter Fleet",
+  "description": "Professional 3D Concrete Printing (3DCP) naval CAD engineering workbench with precise measurements, part isolation, and manufacturing specifications for the Turtle grand mothership, Mother SWATH carrier, and Daughter U/C submersibles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
