@@ -43,7 +43,11 @@ import {
   createFlightDeckTexture,
 } from './textures';
 import { buildTurtleInteriorComplex } from './turtleInterior';
-import { createBallastManifoldAssembly, createScaledTurbopumpAssembly } from './turbopump';
+import {
+  createBallastManifoldAssembly,
+  createRimDrivePodAssembly,
+  createScaledTurbopumpAssembly,
+} from './turbopump';
 import type { BuildMode, PartDescriptor, VesselCadSpec, VesselId } from './types';
 
 export type SharedCadMaterials = BatteryWallMaterials;
@@ -643,6 +647,234 @@ export function buildLayeredBatteryHull(opts: {
 }
 
 /**
+ * Builds a bolted marine perimeter hatch coaming frame with recessed dark EPDM double-lip
+ * weather/watertight rubber seal strip and perimeter SHCS flange bolts.
+ */
+function createBoltedHatchCoaming(opts: {
+  centerX: number;
+  y: number;
+  centerZ?: number;
+  lengthM: number;
+  widthM: number;
+  frameWidthM: number;
+  frameHeightM: number;
+  boltCountX: number;
+  boltCountZ: number;
+  clip: THREE.Plane;
+  upsideDown?: boolean;
+  includeBolts?: boolean;
+}): THREE.Group {
+  const {
+    centerX,
+    y,
+    centerZ = 0,
+    lengthM,
+    widthM,
+    frameWidthM,
+    frameHeightM,
+    boltCountX,
+    boltCountZ,
+    clip,
+    upsideDown = false,
+    includeBolts = true,
+  } = opts;
+
+  const grp = new THREE.Group();
+  grp.position.set(centerX, y, centerZ);
+  const dirY = upsideDown ? -1 : 1;
+
+  const coamingMat = new THREE.MeshStandardMaterial({
+    color: 0x475569,
+    roughness: 0.36,
+    metalness: 0.78,
+    clippingPlanes: [clip],
+  });
+  const epdmMat = new THREE.MeshStandardMaterial({
+    color: 0x0b0f17,
+    roughness: 0.92,
+    metalness: 0.05,
+    clippingPlanes: [clip],
+  });
+  const boltMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    roughness: 0.24,
+    metalness: 0.88,
+    clippingPlanes: [clip],
+  });
+
+  const halfL = lengthM * 0.5;
+  const halfW = widthM * 0.5;
+  const outerL = lengthM + frameWidthM * 2;
+  const sealW = Math.max(0.008, frameWidthM * 0.32);
+  const sealH = frameHeightM * 0.38;
+
+  // Longitudinal coaming rails (+Z/-Z) + recessed inner EPDM seal strips
+  for (const side of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(outerL, frameHeightM, frameWidthM), coamingMat);
+    rail.position.set(0, 0, side * (halfW + frameWidthM * 0.5));
+    grp.add(rail);
+
+    const seal = new THREE.Mesh(new THREE.BoxGeometry(lengthM + sealW * 2, sealH, sealW), epdmMat);
+    seal.position.set(0, dirY * (frameHeightM * 0.5 + sealH * 0.35), side * (halfW + sealW * 0.65));
+    grp.add(seal);
+  }
+
+  // Transverse coaming rails (+X/-X) + recessed inner EPDM seal strips
+  for (const endSign of [-1, 1]) {
+    const endBar = new THREE.Mesh(new THREE.BoxGeometry(frameWidthM, frameHeightM, widthM), coamingMat);
+    endBar.position.set(endSign * (halfL + frameWidthM * 0.5), 0, 0);
+    grp.add(endBar);
+
+    const endSeal = new THREE.Mesh(new THREE.BoxGeometry(sealW, sealH, widthM), epdmMat);
+    endSeal.position.set(endSign * (halfL + sealW * 0.65), dirY * (frameHeightM * 0.5 + sealH * 0.35), 0);
+    grp.add(endSeal);
+  }
+
+  // Perimeter stainless SHCS flange bolts
+  if (includeBolts) {
+    const boltR = Math.max(0.006, Math.min(0.022, frameWidthM * 0.19));
+    const boltH = Math.max(0.006, frameHeightM * 0.45);
+    const boltGeo = new THREE.CylinderGeometry(boltR, boltR, boltH, 6);
+    const boltY = dirY * (frameHeightM * 0.5 + boltH * 0.42);
+    const railZ = halfW + frameWidthM * 0.64;
+    const endX = halfL + frameWidthM * 0.64;
+
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < boltCountX; i++) {
+        const bx = boltCountX <= 1 ? 0 : -halfL + (i / (boltCountX - 1)) * lengthM;
+        const b = new THREE.Mesh(boltGeo, boltMat);
+        b.position.set(bx, boltY, side * railZ);
+        grp.add(b);
+      }
+    }
+    for (const endSign of [-1, 1]) {
+      for (let j = 1; j < boltCountZ - 1; j++) {
+        const bz = -halfW + (j / (boltCountZ - 1)) * widthM;
+        const b = new THREE.Mesh(boltGeo, boltMat);
+        b.position.set(endSign * endX, boltY, bz);
+        grp.add(b);
+      }
+    }
+  }
+
+  return grp;
+}
+
+/**
+ * Builds a high-detail ISO 1161 deck corner twist-lock socket assembly with welded foundation plate,
+ * chamfered corner casting pocket, forged rotating amber locking cone, and side release lever.
+ */
+function createIso1161TwistLockSocket(clip: THREE.Plane): THREE.Group {
+  const grp = new THREE.Group();
+  const baseSteelMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    roughness: 0.45,
+    metalness: 0.78,
+    clippingPlanes: [clip],
+  });
+  const pocketSteelMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    roughness: 0.34,
+    metalness: 0.84,
+    clippingPlanes: [clip],
+  });
+  const lockConeMat = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    roughness: 0.28,
+    metalness: 0.72,
+    clippingPlanes: [clip],
+  });
+  const handleTipMat = new THREE.MeshStandardMaterial({
+    color: 0xef4444,
+    roughness: 0.4,
+    metalness: 0.25,
+    clippingPlanes: [clip],
+  });
+
+  // Deck foundation weldment plate
+  const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.045, 0.28), baseSteelMat);
+  basePlate.position.set(0, -0.055, 0);
+  grp.add(basePlate);
+
+  // ISO 1161 forged socket housing (178 × 118 × 162 mm proportions)
+  const housing = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.11, 0.19), pocketSteelMat);
+  housing.position.set(0, 0.015, 0);
+  grp.add(housing);
+
+  // Dark stadium-slot recess collar on top face
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.022, 12), baseSteelMat);
+  collar.position.set(0, 0.075, 0);
+  grp.add(collar);
+
+  // Rotating forged amber twist-lock cone (rotated 45° in locked position)
+  const cone = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.068, 0.058), lockConeMat);
+  cone.position.set(0, 0.108, 0);
+  cone.rotation.y = Math.PI / 4;
+  grp.add(cone);
+
+  // Side manual twist-lock actuation lever + red safety knob
+  const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 8), pocketSteelMat);
+  lever.rotation.x = Math.PI / 2;
+  lever.position.set(0, 0.015, 0.13);
+  grp.add(lever);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), handleTipMat);
+  knob.position.set(0, 0.015, 0.2);
+  grp.add(knob);
+
+  return grp;
+}
+
+/**
+ * Builds subtle Giga-Yard v2 2.8m segmental precast ring-joint seam ribs conforming
+ * flush to Turtle's outer hull contour on both Port and Starboard flanks.
+ */
+function createTurtlePrecastRingSeams(clip: THREE.Plane): THREE.Group {
+  const seamsGroup = new THREE.Group();
+  const seamMat = new THREE.MeshStandardMaterial({
+    color: 0x475569,
+    roughness: 0.72,
+    metalness: 0.24,
+    clippingPlanes: [clip],
+  });
+
+  const ringStationsX = [-19.6, -16.8, -14.0, -11.2, -8.4, -5.6, -2.8, 0.0, 2.8, 5.6, 8.4, 11.2, 14.0, 16.8];
+  const vSamplesLower = [0.06, 0.14, 0.24, 0.36, 0.48];
+  const vSamplesUpper = [0.51, 0.62, 0.74, 0.85, 0.96];
+
+  for (const x of ringStationsX) {
+    for (const side of [-1, 1]) {
+      // Lower outer sponson precast ring seam
+      const lowPts: THREE.Vector3[] = [];
+      for (const v of vSamplesLower) {
+        const s = getTurtleSection(v, 0);
+        if (s.mode === 'through_tunnel' && x >= s.midAft + 0.15 && x <= s.midFore - 0.15) {
+          lowPts.push(new THREE.Vector3(x, s.y, side * (s.outerZ + 0.02)));
+        }
+      }
+      if (lowPts.length >= 2) {
+        const lowGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lowPts), 12, 0.024, 5, false);
+        seamsGroup.add(new THREE.Mesh(lowGeo, seamMat));
+      }
+
+      // Upper carapace precast ring seam
+      const upPts: THREE.Vector3[] = [];
+      for (const v of vSamplesUpper) {
+        const s = getTurtleSection(v, 0);
+        if (s.mode === 'single' && x >= s.sternShoulderX + 0.2 && x <= s.bowShoulderX - 0.2) {
+          upPts.push(new THREE.Vector3(x, s.y, side * (s.halfW + 0.022)));
+        }
+      }
+      if (upPts.length >= 2) {
+        const upGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(upPts), 12, 0.024, 5, false);
+        seamsGroup.add(new THREE.Mesh(upGeo, seamMat));
+      }
+    }
+  }
+
+  return seamsGroup;
+}
+
+/**
  * Telescoping overhead hoist yoke & V-chock docking cradle connecting Mother's ventral moonpool rails
  * cleanly to the REAL docked Daughter-U hull (4.80m × 1.75m × 1.18m).
  */
@@ -1085,6 +1317,20 @@ export function buildDaughterUAssembly(
   duTopRMesh.position.set(0, 0, 0.145);
   duTopDoorR.add(duTopRMesh);
   topBayGroup.add(duTopDoorR);
+  topBayGroup.add(
+    createBoltedHatchCoaming({
+      centerX: 0.1,
+      y: pTop.y + 0.014,
+      lengthM: 1.5,
+      widthM: 0.58,
+      frameWidthM: 0.042,
+      frameHeightM: 0.024,
+      boltCountX: 8,
+      boltCountZ: 4,
+      clip: mats.hullClipPlane,
+      includeBolts: isFull,
+    })
+  );
   registerToPart('daughter_u', pTopBay, topBayGroup);
 
   // Bottom Ventral Drop Bay
@@ -1118,6 +1364,21 @@ export function buildDaughterUAssembly(
   duBotRMesh.position.set(0, 0, 0.1225);
   duBotDoorR.add(duBotRMesh);
   botBayGroup.add(duBotDoorR);
+  botBayGroup.add(
+    createBoltedHatchCoaming({
+      centerX: 0.05,
+      y: botY - 0.006,
+      lengthM: 1.44,
+      widthM: 0.5,
+      frameWidthM: 0.04,
+      frameHeightM: 0.022,
+      boltCountX: 8,
+      boltCountZ: 4,
+      clip: mats.hullClipPlane,
+      upsideDown: true,
+      includeBolts: isFull,
+    })
+  );
   registerToPart('daughter_u', pBotBay, botBayGroup);
 
   // Outfitting: X-Stern Planes, Canards, Keel Docking Skids, Flush Shoulder Padeyes & Bow Probe
@@ -1165,27 +1426,36 @@ export function buildDaughterUAssembly(
   outfittingGroup.add(sensor);
   registerToPart('daughter_u', pProp, outfittingGroup);
 
-  // Scaled Water-Cooled Micro-Turbopump (Ø290mm) + Bilge Manifold
+  // Upgraded v2 COTS Rim Drive POD 50.0 Cartridge Thruster (Ø341×240mm) + Bilge Manifold
   const turbopumpGroup = new THREE.Group();
   hullGroup.add(turbopumpGroup);
-  const duPump = createScaledTurbopumpAssembly({
-    diameterM: 0.29,
-    lengthM: 0.54,
+  const duPod = createRimDrivePodAssembly({
+    podSize: '50',
+    diameterM: 0.341,
+    lengthM: 0.24,
     clip: mats.hullClipPlane,
-    finCount: isFull ? 6 : 4,
     includeJetPlume: true,
     detailLevel: isFull ? 'full' : 'compact',
   });
-  duPump.group.position.set(-2.11, sternY, 0);
-  turbopumpGroup.add(duPump.group);
+  duPod.group.position.set(-2.22, sternY, 0);
+  turbopumpGroup.add(duPod.group);
+
+  // Stern transom cartridge adapter sleeve joining POD 50.0 flange to aft bulkhead
+  const duAdapterSleeve = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.185, 0.165, 0.22, 18),
+    stealthMat
+  );
+  duAdapterSleeve.rotation.z = Math.PI / 2;
+  duAdapterSleeve.position.set(-2.02, sternY, 0);
+  turbopumpGroup.add(duAdapterSleeve);
 
   if (isFull) {
     const duManifold = createBallastManifoldAssembly({
       widthM: 0.42,
       pipeRadiusM: 0.018,
       pumpFeedPoints: [
-        new THREE.Vector3(-1.85, sternY + 0.04, -0.07),
-        new THREE.Vector3(-1.85, sternY + 0.04, 0.07),
+        new THREE.Vector3(-2.08, sternY + 0.12, -0.07),
+        new THREE.Vector3(-2.08, sternY + 0.12, 0.07),
       ],
       origin: new THREE.Vector3(-1.32, WORLD_CONSTANTS.bedY + 0.17, 0),
       clip: mats.hullClipPlane,
@@ -1247,8 +1517,8 @@ export function buildDaughterUAssembly(
     duBotDoorR,
     dropPod,
     turbopumpGroup,
-    pumpImpellers: [duPump.impeller],
-    pumpPlumes: [duPump.jetPlume],
+    pumpImpellers: [duPod.impeller],
+    pumpPlumes: [duPod.jetPlume],
   };
 
   return {
@@ -1676,6 +1946,21 @@ export function buildDaughterCAssembly(
     dcFloorHatch.add(hingePin);
   }
   crewGroup.add(dcFloorHatch);
+  // Bolted marine perimeter coaming collar & recessed dark EPDM gasket around internal cabin floor hatch
+  crewGroup.add(
+    createBoltedHatchCoaming({
+      centerX: fhCenterX,
+      y: cabinFloorY + 0.008,
+      lengthM: fhLen,
+      widthM: fhHalfW * 2,
+      frameWidthM: 0.028,
+      frameHeightM: 0.024,
+      boltCountX: 6,
+      boltCountZ: 5,
+      clip: mats.hullClipPlane,
+      includeBolts: isFull,
+    })
+  );
 
   // 4 Diver Suspension Seats + 4 Individual Back-Mounted 300-Bar SCUBA Tanks, Cradles, Valves & Regulators!
   const seatRows: { seatX: number; tankX: number }[] = [
@@ -1910,10 +2195,9 @@ export function buildDaughterCAssembly(
   // Outfitting: Recessed Transom Yoke, Keel Docking Skids & 100% FLUSH Gunwale Hoist Padeyes
   const outfittingGroup = new THREE.Group();
   hullGroup.add(outfittingGroup);
-  const motorX = -2.42;
-  const dcPumpY = WORLD_CONSTANTS.bedY + 0.62; // Top of upper HX = bedY + 1.22 -> 500mm BELOW deckY (bedY + 1.72)!
-  const transomMount = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.3), stealthMat);
-  transomMount.position.set(-2.12, dcPumpY + 0.36, 0);
+  const dcPumpY = WORLD_CONSTANTS.bedY + 0.68; // Clean clearance above motorWellFloor & +820mm below deckY!
+  const transomMount = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.72), stealthMat);
+  transomMount.position.set(-2.22, dcPumpY + 0.24, 0);
   outfittingGroup.add(transomMount);
 
   for (const side of [-1, 1]) {
@@ -1931,28 +2215,39 @@ export function buildDaughterCAssembly(
   }
   registerToPart('daughter_c', pProp, outfittingGroup);
 
-  // Dual-Stage Recessed Transom Turbopump (Ø340mm) — cleanly tucked inside stern pocket
+  // Twin Stern Rim Drive POD 50.0 Cartridge Thrusters (2× Ø341×240mm) recessed cleanly inside stern pocket
   const turbopumpGroup = new THREE.Group();
   hullGroup.add(turbopumpGroup);
-  const dcPump = createScaledTurbopumpAssembly({
-    diameterM: 0.34,
-    lengthM: 0.58,
-    clip: mats.hullClipPlane,
-    finCount: isFull ? 7 : 5,
-    includeJetPlume: true,
-    includeUpperHeatExchanger: true,
-    detailLevel: isFull ? 'full' : 'compact',
-  });
-  dcPump.group.position.set(motorX, dcPumpY, 0);
-  turbopumpGroup.add(dcPump.group);
+  const dcPumpImpellers: THREE.Object3D[] = [];
+  const dcPumpPlumes: THREE.Object3D[] = [];
+
+  for (const side of [-1, 1]) {
+    const pz = side * 0.235;
+    const dcPod = createRimDrivePodAssembly({
+      podSize: '50',
+      diameterM: 0.341,
+      lengthM: 0.24,
+      clip: mats.hullClipPlane,
+      includeJetPlume: true,
+      detailLevel: isFull ? 'full' : 'compact',
+    });
+    dcPod.group.position.set(-2.48, dcPumpY, pz);
+    turbopumpGroup.add(dcPod.group);
+    dcPumpImpellers.push(dcPod.impeller);
+    dcPumpPlumes.push(dcPod.jetPlume);
+
+    const podStrut = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.09), stealthMat);
+    podStrut.position.set(-2.28, dcPumpY + 0.14, pz);
+    turbopumpGroup.add(podStrut);
+  }
 
   if (isFull) {
     const dcManifold = createBallastManifoldAssembly({
-      widthM: 0.46,
+      widthM: 0.48,
       pipeRadiusM: 0.02,
       pumpFeedPoints: [
-        new THREE.Vector3(-2.14, dcPumpY + 0.03, -0.08),
-        new THREE.Vector3(-2.14, dcPumpY + 0.03, 0.08),
+        new THREE.Vector3(-2.36, dcPumpY + 0.14, -0.235),
+        new THREE.Vector3(-2.36, dcPumpY + 0.14, 0.235),
       ],
       origin: new THREE.Vector3(-2.04, WORLD_CONSTANTS.bedY + 0.62, 0),
       clip: mats.hullClipPlane,
@@ -2019,8 +2314,8 @@ export function buildDaughterCAssembly(
     dcBotDoorR,
     diverPod,
     turbopumpGroup,
-    pumpImpellers: [dcPump.impeller],
-    pumpPlumes: [dcPump.jetPlume],
+    pumpImpellers: dcPumpImpellers,
+    pumpPlumes: dcPumpPlumes,
   };
 
   return {
@@ -2644,6 +2939,21 @@ export function buildMotherAssembly(
   rampStripe.position.set(0, sternRampH - 0.22, 0);
   sternRamp.add(rampStripe);
   upperHangarGroup.add(sternRamp);
+  // Bolted perimeter weather-tight coaming frame & recessed EPDM seal strip around Mother upper hangar hatch
+  upperHangarGroup.add(
+    createBoltedHatchCoaming({
+      centerX: hcx,
+      y: topY + 0.016,
+      lengthM: hLen,
+      widthM: MOTHER_LAYOUT.hangarWidthM,
+      frameWidthM: 0.095,
+      frameHeightM: 0.036,
+      boltCountX: 16,
+      boltCountZ: 8,
+      clip: mats.hullClipPlane,
+      includeBolts: isFull,
+    })
+  );
   registerToPart('mother', pUpperHangar, upperHangarGroup);
 
   // REAL REUSED DAUGHTER-C MANNED 2–4P CRAFT DOCKED INSIDE MOTHER'S UPPER HANGAR!
@@ -2694,7 +3004,7 @@ export function buildMotherAssembly(
   }
   registerToPart('mother', pProp, outfittingGroup);
 
-  // Twin Scaled Water-Cooled Turbopumps (Ø560mm) + Forward-Midship Bridge Manifold
+  // 4× Pontoon Rim Drive POD 50.0 Cluster (2× per SWATH pontoon = 200 kW) + Forward-Midship Bridge Manifold
   const turbopumpGroup = new THREE.Group();
   hullGroup.add(turbopumpGroup);
   const motherPumpImpellers: THREE.Object3D[] = [
@@ -2708,18 +3018,26 @@ export function buildMotherAssembly(
 
   for (const side of [-1, 1]) {
     const pz = side * (spec.pontoonZ ?? 2.88);
-    const pumpOut = createScaledTurbopumpAssembly({
-      diameterM: 0.56,
-      lengthM: 0.98,
-      clip: mats.hullClipPlane,
-      finCount: isFull ? 8 : 5,
-      includeJetPlume: true,
-      detailLevel: isFull ? 'full' : 'compact',
-    });
-    pumpOut.group.position.set(-7.95, pontoonCenterY, pz);
-    turbopumpGroup.add(pumpOut.group);
-    motherPumpImpellers.push(pumpOut.impeller);
-    motherPumpPlumes.push(pumpOut.jetPlume);
+
+    // Twin-cartridge transom saddle carrier tying both POD 50.0 units solidly to SWATH pontoon stern
+    const saddleBar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.26, 0.92), stealthMat);
+    saddleBar.position.set(-7.84, pontoonCenterY, pz);
+    turbopumpGroup.add(saddleBar);
+
+    for (const pairOffset of [-0.26, 0.26]) {
+      const podOut = createRimDrivePodAssembly({
+        podSize: '50',
+        diameterM: 0.341,
+        lengthM: 0.24,
+        clip: mats.hullClipPlane,
+        includeJetPlume: true,
+        detailLevel: isFull ? 'full' : 'compact',
+      });
+      podOut.group.position.set(-8.06, pontoonCenterY, pz + pairOffset);
+      turbopumpGroup.add(podOut.group);
+      motherPumpImpellers.push(podOut.impeller);
+      motherPumpPlumes.push(podOut.jetPlume);
+    }
   }
 
   if (isFull) {
@@ -2727,8 +3045,8 @@ export function buildMotherAssembly(
       widthM: 1.45,
       pipeRadiusM: 0.04,
       pumpFeedPoints: [
-        new THREE.Vector3(-7.46, pontoonCenterY + 0.05, -(spec.pontoonZ ?? 2.88)),
-        new THREE.Vector3(-7.46, pontoonCenterY + 0.05, spec.pontoonZ ?? 2.88),
+        new THREE.Vector3(-7.75, pontoonCenterY + 0.08, -(spec.pontoonZ ?? 2.88)),
+        new THREE.Vector3(-7.75, pontoonCenterY + 0.08, spec.pontoonZ ?? 2.88),
       ],
       origin: new THREE.Vector3(0.95, bridgeFloorY - 0.16, 0),
       clip: mats.hullClipPlane,
@@ -3267,6 +3585,10 @@ export function buildTurtleAssembly(
       deckGroup.add(sponsonCap);
     }
   }
+  if (isFull) {
+    // Subtle Giga-Yard v2 2.8m segmental precast ring-joint seam ribs along Turtle's outer hull
+    deckGroup.add(createTurtlePrecastRingSeams(mats.hullClipPlane));
+  }
   registerToPart('turtle', wallParts?.pOuter ?? null, deckGroup);
   hullGroup.add(deckGroup);
 
@@ -3301,9 +3623,10 @@ export function buildTurtleAssembly(
     for (const cz of bayCentersZ) {
       for (const dx of [-c40.lengthM * 0.485, c40.lengthM * 0.485]) {
         for (const dz of [-c40.widthM * 0.47, c40.widthM * 0.47]) {
-          const lock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.22), hpaMat);
-          lock.position.set(cx + dx, cargoDeckY + 0.17, cz + dz);
-          topDeckGroup.add(lock);
+          const lockSocket = createIso1161TwistLockSocket(mats.hullClipPlane);
+          lockSocket.position.set(cx + dx, cargoDeckY + 0.16, cz + dz);
+          if (dz < 0) lockSocket.rotation.y = Math.PI;
+          topDeckGroup.add(lockSocket);
         }
       }
     }
@@ -3970,7 +4293,9 @@ export function buildTurtleAssembly(
     ...(realMotherStbd.bayRig.pumpPlumes as THREE.Object3D[]),
   ];
 
-  // Twin Outer-Sponson Water-Cooled Ø1,800mm Azimuth Turbopumps + Outboard Bow Hydroplanes (100% clear of Bow Gates!)
+  // Twin Outer-Sponson Water-Cooled Ø1,800mm Azimuth Turbopumps + 12× Rim Drive POD 75.0 Cluster + Bow Hydroplanes
+  const pod75ClusterXs = [-21.2, -20.1, -19.0];
+  const pod75ClusterYs = [pontoonCenterY + 0.35, pontoonCenterY + 1.15];
   for (const side of [-1, 1]) {
     const pz = side * TURTLE_LAYOUT.outerSponsonCenterZ; // ±10.425m (+615mm clear of open stern gates!)
     const tPump = createScaledTurbopumpAssembly({
@@ -3985,6 +4310,28 @@ export function buildTurtleAssembly(
     outfittingGroup.add(tPump.group);
     turtlePumpImpellers.push(tPump.impeller);
     turtlePumpPlumes.push(tPump.jetPlume);
+
+    // 6× v2 COTS Rim Drive POD 75.0 outboard sponson cluster per side (12× total = 900 kW, strictly within 23.8m beam!)
+    const podCarrierRail = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.48, 0.36), stealthMat);
+    podCarrierRail.position.set(-20.1, pontoonCenterY + 0.75, side * 11.24);
+    outfittingGroup.add(podCarrierRail);
+
+    for (const px of pod75ClusterXs) {
+      for (const py of pod75ClusterYs) {
+        const pod75 = createRimDrivePodAssembly({
+          podSize: '75',
+          diameterM: 0.47,
+          lengthM: 0.315,
+          clip: mats.hullClipPlane,
+          includeJetPlume: true,
+          detailLevel: isFull ? 'full' : 'compact',
+        });
+        pod75.group.position.set(px, py, side * 11.55);
+        outfittingGroup.add(pod75.group);
+        turtlePumpImpellers.push(pod75.impeller);
+        turtlePumpPlumes.push(pod75.jetPlume);
+      }
+    }
 
     // Outboard bow diving hydroplanes mounted outside outer sponsons (|Z| = 11.8..13.8m -> 2.89m clear of Bow Gates!)
     const canard = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 2.0), stealthMat);

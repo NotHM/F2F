@@ -44,6 +44,21 @@ jobs:
           GITHUB_PAGES: "true"
         run: bun run build
 
+      - name: Verify built SCAD web assets
+        run: |
+          for f in \
+            dist/scad/codesign_audit.json \
+            dist/scad/parts_manifest.json \
+            dist/scad/erc_report.json \
+            dist/scad/PRINT_AND_BUILD_README.txt \
+            dist/scad/models/f2f_fleet_hero.3mf \
+            dist/scad/models/test_coupon.stl \
+            dist/scad/renders/01_fleet_hero.png \
+            dist/scad/manuals/ikea_sheet_1_prep_and_hull.png \
+            dist/scad/manuals/ikea_sheet_2_actuators_and_test.png; do
+            test -s "$f" || { echo "Missing or empty build asset: $f"; exit 1; }
+          done
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 

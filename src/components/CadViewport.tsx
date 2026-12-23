@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { stepSafeBayActuators } from '../cad/antiCollision';
@@ -10,6 +10,13 @@ import { buildFactoryVessel } from '../cad/factoryBuilder';
 import { computeHydrostatics } from '../cad/fitCheck';
 import { buildGigaYard } from '../cad/gigaYardBuilder';
 import { getGigaYardStationPose } from '../cad/manufacturingModel';
+import { SCAD_ASSETS } from '../cad/scadCatalog';
+import {
+  applyScadGroupViewModes,
+  createScadPrecisionMeshGroup,
+  loadScadAssetGeometry,
+  type ScadMeshGroupResult,
+} from '../cad/scadLoader';
 import {
   BATTERY_CHEMISTRIES,
   computeFleetConcreteEnergyKwh,
@@ -31,6 +38,7 @@ import type {
   BatteryTelemetry,
   BayActuatorState,
   CameraPreset,
+  DetailRenderMode,
   DiveTelemetry,
   FabTelemetry,
   GigaYardStationId,
@@ -38,6 +46,7 @@ import type {
   IsolationMode,
   ManufacturingMode,
   PartRuntimeState,
+  ScadInspectAssetId,
   SimPhase,
   VesselId,
 } from '../cad/types';
@@ -52,6 +61,8 @@ import {
 
 export interface CadViewportProps {
   activeVessel: VesselId;
+  detailRenderMode: DetailRenderMode;
+  scadInspectAsset: ScadInspectAssetId | null;
   manufacturingMode: ManufacturingMode;
   gigaYardStation?: GigaYardStationId;
   gigaYardStationSeq?: number;
@@ -104,6 +115,16 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
   const propsRef = useRef(props);
   propsRef.current = props;
 
+  const [scadStatus, setScadStatus] = useState<{
+    state: 'idle' | 'loading' | 'ready' | 'error';
+    assetId?: ScadInspectAssetId;
+    assetLabel?: string;
+    scaleLabel?: string;
+    triangles?: number;
+    rawBboxMm?: [number, number, number];
+    message?: string;
+  }>({ state: 'idle' });
+
   const engineRef = useRef<{
     switchVessel?: (id: VesselId, immediate?: boolean) => void;
     setPhase?: (phase: SimPhase) => void;
@@ -115,6 +136,7 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
     updatePartStates?: () => void;
     updateBatteryStyle?: () => void;
     syncManufacturingMode?: () => void;
+    syncScadPrecisionView?: () => void;
     focusGigaYardStation?: (station: GigaYardStationId) => void;
     focusPart?: (partId: string | null) => void;
     applyDivePreset?: (mode: NonNullable<CadViewportProps['divePresetMode']>) => void;
@@ -123,6 +145,10 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
   useEffect(() => {
     engineRef.current.switchVessel?.(props.activeVessel, false);
   }, [props.activeVessel]);
+
+  useEffect(() => {
+    engineRef.current.syncScadPrecisionView?.();
+  }, [props.detailRenderMode, props.activeVessel, props.scadInspectAsset]);
 
   useEffect(() => {
     engineRef.current.syncManufacturingMode?.();
@@ -873,6 +899,23 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
     };
     const gigaYard = buildGigaYard(scene, mats, maxAnisotropy);
 
+    // OpenSCAD Precision Manifold STL inspection container
+    const scadRootGroup = new THREE.Group();
+    scadRootGroup.visible = false;
+    scene.add(scadRootGroup);
+    let activeScadInstance: ScadMeshGroupResult | null = null;
+    let activeScadAssetId: ScadInspectAssetId | null = null;
+    let scadLoadSeq = 0;
+
+    const clearActiveScadInstance = () => {
+      if (activeScadInstance) {
+        scadRootGroup.remove(activeScadInstance.group);
+        activeScadInstance.disposeInstance();
+        activeScadInstance = null;
+      }
+      activeScadAssetId = null;
+    };
+
     // Dive Bubbles
     const BUBBLE_COUNT = 160;
     const bubbleGeo = new THREE.BufferGeometry();
@@ -1020,7 +1063,7 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
         }
       }
 
-      if (hasSelection && !selBox.isEmpty() && isolationMode !== 'solo') {
+      if (hasSelection && !selBox.isEmpty() && isolationMode !== 'solo' && propsRef.current.detailRenderMode !== 'scad_precision') {
         selectionBoxHelper.box.copy(selBox);
         selectionBoxHelper.visible = true;
       } else {
@@ -1178,6 +1221,23 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
     };
 
     const updateCutaway = (norm: number) => {
+      if (propsRef.current.detailRenderMode === 'scad_precision' && activeScadInstance) {
+        if (norm >= 0.995) {
+          hullClipPlane.constant = 140;
+          cutawayFrameMesh.visible = false;
+        } else {
+          const b = activeScadInstance.box;
+          b.getSize(_vec3B);
+          b.getCenter(_vec3A);
+          const sliceX = THREE.MathUtils.lerp(b.min.x + 0.04, b.max.x + 0.04, norm);
+          hullClipPlane.constant = sliceX;
+          cutawayFrameMesh.visible = true;
+          cutawayFrameMesh.scale.set(1, Math.max(0.8, _vec3B.y + 0.5), Math.max(0.8, _vec3B.z + 0.5));
+          cutawayFrameMesh.position.set(sliceX, _vec3A.y, _vec3A.z);
+        }
+        return;
+      }
+
       const active = vessels[sim.activeVessel];
       if (!active) return;
       const halfL = active.spec.hullLengthM * 0.54;
@@ -1220,6 +1280,43 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
 
     const applyCameraPreset = (preset: CameraPreset) => {
       orbit.cameraMode = preset;
+
+      if (propsRef.current.detailRenderMode === 'scad_precision' && activeScadInstance) {
+        const sph = activeScadInstance.sphere;
+        const baseRadius = THREE.MathUtils.clamp(sph.radius * 2.45, 3.0, 165.0);
+        orbit.desiredTarget.copy(sph.center);
+        if (preset === 'overview') {
+          orbit.desiredTheta = 0.72;
+          orbit.desiredPhi = 1.06;
+          orbit.desiredRadius = baseRadius;
+        } else if (preset === 'section') {
+          orbit.desiredTheta = 1.24;
+          orbit.desiredPhi = 1.08;
+          orbit.desiredRadius = baseRadius * 0.85;
+        } else if (preset === 'top') {
+          orbit.desiredTheta = 0.04;
+          orbit.desiredPhi = 0.14;
+          orbit.desiredRadius = baseRadius * 1.05;
+        } else if (preset === 'bow') {
+          orbit.desiredTheta = 0.58;
+          orbit.desiredPhi = 1.0;
+          orbit.desiredRadius = baseRadius * 0.92;
+        } else if (preset === 'stern') {
+          orbit.desiredTheta = -1.12;
+          orbit.desiredPhi = 1.02;
+          orbit.desiredRadius = baseRadius * 0.92;
+        } else if (preset === 'under') {
+          orbit.desiredTheta = -1.0;
+          orbit.desiredPhi = 1.38;
+          orbit.desiredRadius = baseRadius * 0.95;
+        } else if (preset === 'nozzle') {
+          orbit.desiredPhi = 1.12;
+          orbit.desiredRadius = baseRadius * 0.72;
+        }
+        if (isSoftwareGl) snapOrbitAndRender();
+        return;
+      }
+
       const spec = VESSEL_SPECS[sim.activeVessel];
       const yBias = sim.phase === 'dive' ? sim.vesselY : 0;
 
@@ -1255,11 +1352,36 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
     };
 
     const syncEnvVisibility = () => {
+      const isScad = propsRef.current.detailRenderMode === 'scad_precision';
+      if (isScad) {
+        (Object.keys(vessels) as VesselId[]).forEach((vid) => {
+          vessels[vid].root.visible = false;
+        });
+        gigaYard.root.visible = false;
+        gigaYard.dimensionGroup.visible = false;
+        fabEnvGroup.visible = true;
+        gantryGroup.visible = false;
+        offshoreEnvGroup.visible = false;
+        diveEnvGroup.visible = false;
+        vectorGroup.visible = false;
+        selectionBoxHelper.visible = false;
+        bubbleSystem.visible = false;
+        scadRootGroup.visible = true;
+        if (scene.fog instanceof THREE.FogExp2) {
+          scene.fog.density = 0.002;
+        }
+        return;
+      }
+
+      scadRootGroup.visible = false;
+      bubbleSystem.visible = true;
       const isDive = sim.phase === 'dive';
       const isFactory = sim.activeVessel === 'factory';
       const isGigaYard = !isDive && isFactory && propsRef.current.manufacturingMode === 'gigayard_v2';
       const heloActiveOnTurtle = sim.activeVessel === 'turtle' && sim.baysCurrent.turtleHeloMode !== 'off';
-      vessels.factory.root.visible = isFactory && !isGigaYard;
+      (Object.keys(vessels) as VesselId[]).forEach((vid) => {
+        vessels[vid].root.visible = vid === sim.activeVessel && !(vid === 'factory' && isGigaYard);
+      });
       gigaYard.root.visible = isGigaYard;
       gigaYard.dimensionGroup.visible = isGigaYard && propsRef.current.showDimensions;
       fabEnvGroup.visible = !isDive && !isFactory;
@@ -1270,6 +1392,84 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.density = isGigaYard ? 0.0017 : 0.0042;
       }
+    };
+
+    const syncScadPrecisionView = () => {
+      const mode = propsRef.current.detailRenderMode;
+      syncEnvVisibility();
+
+      if (mode !== 'scad_precision') {
+        scadLoadSeq += 1;
+        setScadStatus({ state: 'idle' });
+        updateCutaway(propsRef.current.cutawayNorm);
+        applyPartStates();
+        applyCameraPreset(propsRef.current.cameraPreset);
+        if (isSoftwareGl) snapOrbitAndRender();
+        return;
+      }
+
+      const targetAssetId: ScadInspectAssetId =
+        propsRef.current.scadInspectAsset ?? propsRef.current.activeVessel;
+      const meta = SCAD_ASSETS[targetAssetId];
+
+      if (activeScadInstance && activeScadAssetId === targetAssetId) {
+        applyScadGroupViewModes(activeScadInstance.group, {
+          xrayMode: propsRef.current.xrayMode,
+          wireframeMode: propsRef.current.wireframeMode,
+        });
+        updateCutaway(propsRef.current.cutawayNorm);
+        applyCameraPreset('overview');
+        return;
+      }
+
+      clearActiveScadInstance();
+      const seq = ++scadLoadSeq;
+      setScadStatus({
+        state: 'loading',
+        assetId: targetAssetId,
+        assetLabel: meta.label,
+        scaleLabel: meta.scaleLabel,
+      });
+
+      void loadScadAssetGeometry(targetAssetId)
+        .then((loaded) => {
+          if (disposed || seq !== scadLoadSeq || propsRef.current.detailRenderMode !== 'scad_precision') {
+            return;
+          }
+          const instance = createScadPrecisionMeshGroup(loaded, {
+            clip: hullClipPlane,
+            xrayMode: propsRef.current.xrayMode,
+            wireframeMode: propsRef.current.wireframeMode,
+          });
+          scadRootGroup.add(instance.group);
+          activeScadInstance = instance;
+          activeScadAssetId = targetAssetId;
+
+          updateCutaway(propsRef.current.cutawayNorm);
+          applyCameraPreset('overview');
+          setScadStatus({
+            state: 'ready',
+            assetId: targetAssetId,
+            assetLabel: meta.label,
+            scaleLabel: meta.scaleLabel,
+            triangles: loaded.triangleCount,
+            rawBboxMm: loaded.rawBboxMm,
+          });
+          if (isSoftwareGl) snapOrbitAndRender();
+        })
+        .catch((err: unknown) => {
+          if (disposed || seq !== scadLoadSeq || propsRef.current.detailRenderMode !== 'scad_precision') {
+            return;
+          }
+          const message = err instanceof Error ? err.message : 'Unable to fetch OpenSCAD STL';
+          setScadStatus({
+            state: 'error',
+            assetId: targetAssetId,
+            assetLabel: meta.label,
+            scaleLabel: meta.scaleLabel,
+            message,
+          });
+        });
     };
 
     const switchVessel = (id: VesselId, immediate = false) => {
@@ -1309,7 +1509,9 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
 
       updateCutaway(propsRef.current.cutawayNorm);
       applyPartStates();
-      applyCameraPreset('overview');
+      if (propsRef.current.detailRenderMode !== 'scad_precision') {
+        applyCameraPreset('overview');
+      }
       if (immediate || isSoftwareGl) {
         snapOrbitAndRender();
       }
@@ -1362,11 +1564,12 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
       },
       syncManufacturingMode: () => {
         syncEnvVisibility();
-        if (sim.activeVessel === 'factory') {
+        if (sim.activeVessel === 'factory' && propsRef.current.detailRenderMode !== 'scad_precision') {
           applyCameraPreset('overview');
         }
         if (isSoftwareGl) snapOrbitAndRender();
       },
+      syncScadPrecisionView,
       focusGigaYardStation: (station) => {
         if (sim.activeVessel !== 'factory' || propsRef.current.manufacturingMode !== 'gigayard_v2') return;
         const p = getGigaYardStationPose(station);
@@ -1396,6 +1599,10 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
         mats.shearWebMat.transparent = xray;
         mats.shearWebMat.opacity = xray ? 0.65 : 1.0;
         mats.shearWebMat.needsUpdate = true;
+        applyScadGroupViewModes(activeScadInstance?.group ?? null, {
+          xrayMode: xray,
+          wireframeMode: propsRef.current.wireframeMode,
+        });
       },
       updateWireframe: (wf) => {
         [
@@ -1408,6 +1615,10 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
         ].forEach((m) => {
           m.wireframe = wf;
           m.needsUpdate = true;
+        });
+        applyScadGroupViewModes(activeScadInstance?.group ?? null, {
+          xrayMode: propsRef.current.xrayMode,
+          wireframeMode: wf,
         });
       },
       updatePartStates: () => {
@@ -1467,6 +1678,7 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
     let prevY = 0;
 
     const pickAt = (clientX: number, clientY: number) => {
+      if (propsRef.current.detailRenderMode === 'scad_precision') return;
       const active = vessels[sim.activeVessel];
       if (!active) return;
       const rect = renderer.domElement.getBoundingClientRect();
@@ -1667,7 +1879,11 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
         }
 
         // Heavy-Lift Twin-Rotor Cargo Helicopter: Land on closed H Flight Deck OR Hover/Deliver/Stack 40-ft Containers!
-        if (sim.activeVessel === 'turtle' && sim.phase === 'fab') {
+        if (
+          sim.activeVessel === 'turtle' &&
+          sim.phase === 'fab' &&
+          propsRef.current.detailRenderMode !== 'scad_precision'
+        ) {
           gantryGroup.visible = cur.turtleHeloMode === 'off';
         }
         if (tRig.turtleHeloWrap) {
@@ -2111,6 +2327,7 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
       renderer.domElement.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', onResize);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      clearActiveScadInstance();
       (Object.values(vessels) as VesselBuildResult[]).forEach((v) => disposeObject3D(v.root));
       disposeObject3D(gigaYard.root);
       renderer.dispose();
@@ -2121,10 +2338,53 @@ export const CadViewport: React.FC<CadViewportProps> = (props) => {
   }, []);
 
   return (
-    <div
-      ref={mountRef}
-      data-testid="cad-viewport"
-      className="fixed inset-0 w-full h-full cursor-grab active:cursor-grabbing"
-    />
+    <>
+      <div
+        ref={mountRef}
+        data-testid="cad-viewport"
+        className="fixed inset-0 w-full h-full cursor-grab active:cursor-grabbing"
+      />
+      {props.detailRenderMode === 'scad_precision' && scadStatus.state !== 'idle' && (
+        <div
+          data-testid="scad-stl-status-badge"
+          className="fixed top-11 left-1/2 -translate-x-1/2 z-30 pointer-events-none px-3 py-1.5 rounded-full cad-panel flex items-center gap-2 text-[11px] max-w-[92vw]"
+        >
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              scadStatus.state === 'ready'
+                ? 'bg-emerald-400'
+                : scadStatus.state === 'loading'
+                ? 'bg-sky-400 animate-pulse'
+                : 'bg-amber-400'
+            }`}
+          />
+          {scadStatus.state === 'loading' && (
+            <span className="text-sky-200 font-medium truncate">
+              Loading OpenSCAD Manifold STL · {scadStatus.assetLabel}…
+            </span>
+          )}
+          {scadStatus.state === 'ready' && (
+            <span className="text-slate-100 font-medium truncate">
+              <strong className="text-emerald-300">OpenSCAD Manifold STL</strong> · {scadStatus.assetLabel}
+              {scadStatus.triangles ? (
+                <span className="mono text-sky-300 ml-1.5">
+                  ({scadStatus.triangles.toLocaleString()} tris
+                  {scadStatus.rawBboxMm
+                    ? ` · ${scadStatus.rawBboxMm[0]}×${scadStatus.rawBboxMm[1]}×${scadStatus.rawBboxMm[2]} mm`
+                    : ''}
+                  )
+                </span>
+              ) : null}
+            </span>
+          )}
+          {scadStatus.state === 'error' && (
+            <span className="text-amber-200 font-medium truncate">
+              <strong className="text-amber-300">OpenSCAD STL Pending Build</strong> · {scadStatus.assetLabel} (run{' '}
+              <code className="mono text-sky-300">scad/build.sh</code>)
+            </span>
+          )}
+        </div>
+      )}
+    </>
   );
 };

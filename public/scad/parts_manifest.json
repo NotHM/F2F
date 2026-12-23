@@ -1,0 +1,1437 @@
+{
+  "schema_version": "1.0",
+  "project": "F2F 3DCP Naval CAD Workbench",
+  "manifest_id": "f2f-codesign-gate0-v1",
+  "generated_for": [
+    "Full-scale Giga-Yard v2 COTS fleet architecture (Turtle, Mother, Daughter-U, Daughter-C, Test Lock)",
+    "1:12 Daughter-U benchtop/tank functional hobbyist demonstrator (Gate-0 build pack)"
+  ],
+  "verification_status": {
+    "sim_and_analytical_verified": true,
+    "erc_tier": "ngspice_verified",
+    "fallback_tier_when_ngspice_absent": "typed_python_erc_analytical",
+    "ngspice_verified_locally": true,
+    "ngspice_version": "ngspice-47",
+    "physically_verified": false,
+    "honest_status_note": "Digital electrical rules check and RC transient droop are verified by both typed-Python analytical math and real ngspice-47 -b power_bus_stall.cir (erc_check.py automatically falls back to typed_python_erc_analytical if ngspice is absent on PATH). Physical hardware verification remains FALSE until the builder passes Gates 0a-0f in PRINT_AND_BUILD_README.txt."
+  },
+  "price_disclaimer": "All prices are rough planning/maker ranges for Gate-0 budgeting. Verify live vendor pricing, datasheet revisions, and stock availability on purchase day.",
+  "full_scale_fleet_cots": {
+    "track_description": "Full-scale Giga-Yard v2 Commercial Off-The-Shelf (COTS) marine hardware catalog covering all 5 major subsystems (7 catalog items from src/cad/manufacturingCatalog.ts), replacing bespoke v1 assemblies.",
+    "fleet_voltage_architecture": {
+      "turtle_main_dc_bus_v": 750,
+      "mother_main_dc_bus_v": 600,
+      "daughter_main_dc_bus_v": 480,
+      "genset_ac_output_v": 480,
+      "gigayard_shore_ac_v": 480,
+      "structural_battery_coupling": "ec3 / Ni-Fe hull bricks interface to main DC bus via isolated bidirectional DC-DC converters for thruster peak-shaving and genset load-leveling."
+    },
+    "subsystem_groups": [
+      "electric_propulsion",
+      "hybrid_generation",
+      "energy_storage",
+      "dewatering_pumps",
+      "hull_coating"
+    ],
+    "subsystems": [
+      {
+        "id": "rdt_pod75",
+        "subsystem_group": "electric_propulsion",
+        "subsystem": "Electric Thruster (Turtle)",
+        "primary_part": {
+          "model": "Rim Drive POD 75.0 / 75.0-S",
+          "vendor": "Rim Drive Technology (NL)",
+          "replaces_v1": "2x custom Ø1,800 mm titanium azimuth turbopumps",
+          "applies_to": "12x clustered on Turtle (900 kW total)",
+          "quantity_per_vessel": {
+            "turtle": 12
+          },
+          "envelope_mm": {
+            "od": 470,
+            "length": 315,
+            "flange_pcd": 520
+          },
+          "unit_mass_kg": 135,
+          "static_thrust_kgf": 950,
+          "efficiency_pct": 90,
+          "ingress_protection": "IP68 shaftless water-lubricated",
+          "approx_unit_cost_usd": 22000,
+          "price_range_usd": [
+            20000,
+            26000
+          ],
+          "confidence": "COTS_VERIFIED"
+        },
+        "electrical_power_contract": {
+          "voltage_v": {
+            "min": 400,
+            "nominal": 480,
+            "max": 550,
+            "bus_type": "DC_via_VFD_inverter"
+          },
+          "nominal_current_a": 156.3,
+          "peak_current_a": 215.0,
+          "power_kw": {
+            "nominal": 75.0,
+            "peak": 95.0
+          },
+          "fleet_cluster_peak_kw": 900.0,
+          "cooling": "Direct raw seawater immersion + integrated stator jacket"
+        },
+        "drop_in_alternatives": [
+          {
+            "model": "Schottel SRT 100 Rim Thruster",
+            "vendor": "Schottel GmbH",
+            "envelope_mm": {
+              "od": 600,
+              "length": 410
+            },
+            "unit_mass_kg": 220,
+            "torque_or_thrust_tradeoff": "~1,250 kgf thrust (+32% thrust vs POD 75.0; allows reducing Turtle cluster from 12x to 10x pods at higher per-pod mass)",
+            "voltage_tradeoff": "400-690 V AC 3-phase via marine VFD (requires higher-voltage drive cabinet)",
+            "cost_range_usd": [
+              38000,
+              48000
+            ],
+            "cost_tradeoff": "+75% unit cost; offset partially by fewer hull penetrations",
+            "notes": "Heavy-duty class-approved commercial rim thruster for continuous ocean duty."
+          },
+          {
+            "model": "Torqeedo Deep Blue 80i / 100i Marine Pod",
+            "vendor": "Torqeedo (Yamaha Marine)",
+            "envelope_mm": {
+              "od": 440,
+              "length": 520
+            },
+            "unit_mass_kg": 145,
+            "torque_or_thrust_tradeoff": "Comparable 75-80 kW shaft power, ~880 kgf thrust; uses conventional hubbed propeller with shaft lip seal",
+            "voltage_tradeoff": "360 V DC nominal (300-405 V DC HV bus; requires 360 V DC-DC bus step-down or Deep Blue battery architecture)",
+            "cost_range_usd": [
+              21000,
+              27000
+            ],
+            "cost_tradeoff": "Comparable unit cost; adds scheduled mechanical shaft-seal replacement",
+            "notes": "Mature global service network; higher line-entanglement risk than hubless rim drive."
+          },
+          {
+            "model": "Krautler Marine Pod Drive GPV 75 kW",
+            "vendor": "Krautler Elektromaschinen",
+            "envelope_mm": {
+              "od": 490,
+              "length": 480
+            },
+            "unit_mass_kg": 165,
+            "torque_or_thrust_tradeoff": "75 kW continuous PM synchronous drive, high low-RPM bollard torque (~920 kgf)",
+            "voltage_tradeoff": "400 V AC 3-phase (565 V DC link compatible)",
+            "cost_range_usd": [
+              24000,
+              31000
+            ],
+            "cost_tradeoff": "+15% unit cost; heavier forged pod housing",
+            "notes": "Strong thermal margin for sustained low-speed station-keeping."
+          }
+        ],
+        "modular_swap_adapter": {
+          "mechanical_interface": "Standardized 4-bolt UHPC-anchored stainless cartridge flange (PCD 520 mm, dual radial Viton O-ring groove); bolts onto hull ring pocket without breaking hull watertight integrity.",
+          "electrical_interface": "IP68 wet-mateable 3-phase HV marine connector (SubConn / Harting Han-Modular HV) + CANopen telemetry plug.",
+          "swap_time_estimate_min": 45,
+          "rework_notes": "Only the bolt-on stainless adapter ring changes when swapping to Schottel or Krautler pod envelopes."
+        }
+      },
+      {
+        "id": "rdt_pod50",
+        "subsystem_group": "electric_propulsion",
+        "subsystem": "Electric Thruster (Mother / Daughters)",
+        "primary_part": {
+          "model": "Rim Drive POD 50.0 (or POD 15-25 small)",
+          "vendor": "Rim Drive Technology (NL)",
+          "replaces_v1": "3 separate custom Ø560 / Ø340 / Ø290 mm turbopump SKUs",
+          "applies_to": "4x Mother (200 kW), 1x Daughter-U (50 kW), 2x Daughter-C (100 kW)",
+          "quantity_per_vessel": {
+            "mother": 4,
+            "daughter_u": 1,
+            "daughter_c": 2
+          },
+          "envelope_mm": {
+            "od": 341,
+            "length": 240,
+            "flange_pcd": 385
+          },
+          "unit_mass_kg": 73,
+          "static_thrust_kgf": 660,
+          "efficiency_pct": 90,
+          "ingress_protection": "IP68 shaftless water-cooled",
+          "approx_unit_cost_usd": 16000,
+          "price_range_usd": [
+            14000,
+            19000
+          ],
+          "confidence": "COTS_VERIFIED"
+        },
+        "electrical_power_contract": {
+          "voltage_v": {
+            "min": 400,
+            "nominal": 600,
+            "max": 800,
+            "bus_type": "DC_via_VFD_inverter"
+          },
+          "nominal_current_a": 83.3,
+          "peak_current_a": 125.0,
+          "power_kw": {
+            "nominal": 50.0,
+            "peak": 65.0
+          },
+          "cooling": "Direct raw seawater flow through rim stator duct"
+        },
+        "drop_in_alternatives": [
+          {
+            "model": "Rim Drive POD 25.0",
+            "vendor": "Rim Drive Technology (NL)",
+            "envelope_mm": {
+              "od": 260,
+              "length": 195
+            },
+            "unit_mass_kg": 42,
+            "torque_or_thrust_tradeoff": "25 kW / ~330 kgf static thrust (-50% thrust, -31 kg lighter; ideal for endurance-focused Daughter-U loiter variant)",
+            "voltage_tradeoff": "400 V DC nominal (200-450 V DC range; fits lower-voltage Daughter-U pack)",
+            "cost_range_usd": [
+              10000,
+              13500
+            ],
+            "cost_tradeoff": "-30% unit cost; smaller flange ring fits inside same stern bulkhead cutout via step-down flange",
+            "notes": "Same shaftless maintenance-free architecture and CAN control protocol."
+          },
+          {
+            "model": "Torqeedo Deep Blue 50i",
+            "vendor": "Torqeedo (Yamaha Marine)",
+            "envelope_mm": {
+              "od": 360,
+              "length": 440
+            },
+            "unit_mass_kg": 98,
+            "torque_or_thrust_tradeoff": "50 kW / ~610 kgf thrust; +25 kg heavier and 200 mm longer housing",
+            "voltage_tradeoff": "360 V DC nominal (incompatible with 800 V bus without buck converter)",
+            "cost_range_usd": [
+              17000,
+              21000
+            ],
+            "cost_tradeoff": "+10% unit cost plus shaft-seal servicing",
+            "notes": "Widely stocked commercial marine alternative."
+          },
+          {
+            "model": "Oceanvolt HighPower ServoProp 25/50",
+            "vendor": "Oceanvolt (FI)",
+            "envelope_mm": {
+              "od": 390,
+              "length": 410
+            },
+            "unit_mass_kg": 82,
+            "torque_or_thrust_tradeoff": "25-50 kW variable-pitch blades add passive hydro-regeneration while towed/gliding",
+            "voltage_tradeoff": "48 V DC (25 kW) or 400 V DC (50 kW)",
+            "cost_range_usd": [
+              18000,
+              24000
+            ],
+            "cost_tradeoff": "+25% unit cost; adds mechanical pitch actuator complexity",
+            "notes": "Useful for silent hydro-generation on Daughter-C manned craft."
+          }
+        ],
+        "modular_swap_adapter": {
+          "mechanical_interface": "Common 4-bolt cartridge flange (PCD 385 mm) shared across Mother, Daughter-U, and Daughter-C stern transoms; bolt-on reduction collar accepts Ø260 mm POD 25.0.",
+          "electrical_interface": "IP68 HV quick-disconnect bulkhead gland + isolated CANbus.",
+          "swap_time_estimate_min": 30,
+          "rework_notes": "Single spare POD 50.0 supports 3 vessel classes across the entire fleet."
+        }
+      },
+      {
+        "id": "cummins_qsk19",
+        "subsystem_group": "hybrid_generation",
+        "subsystem": "Hybrid Genset (Turtle)",
+        "primary_part": {
+          "model": "Cummins QSK19-DM + Stamford Alternator",
+          "vendor": "Cummins Marine",
+          "replaces_v1": "Bespoke hybrid microturbine gen-sets",
+          "applies_to": "2x on Turtle (1,000 kWe total)",
+          "quantity_per_vessel": {
+            "turtle": 2
+          },
+          "envelope_mm": {
+            "length": 3450,
+            "width": 1220,
+            "height": 1950
+          },
+          "unit_mass_kg": 5400,
+          "bsfc_g_kwh": 215,
+          "fuel_type": "Marine Gas Oil (MGO) / HVO renewable diesel",
+          "approx_unit_cost_usd": 115000,
+          "price_range_usd": [
+            105000,
+            135000
+          ],
+          "confidence": "COTS_VERIFIED"
+        },
+        "electrical_power_contract": {
+          "voltage_v": {
+            "min": 440,
+            "nominal": 480,
+            "max": 500,
+            "bus_type": "3ph_60Hz_AC_rectified_to_750V_DC"
+          },
+          "nominal_current_a": 751.8,
+          "peak_current_a": 846.5,
+          "power_kw": {
+            "nominal": 500.0,
+            "peak": 563.0
+          },
+          "power_factor": 0.8,
+          "duty_cycle": "Locked at 75-85% BSFC sweet spot charging 2,000 kWh LFP + ec3 hull bus"
+        },
+        "drop_in_alternatives": [
+          {
+            "model": "Caterpillar C18 Marine Generator Set (500 ekW)",
+            "vendor": "Caterpillar Marine",
+            "envelope_mm": {
+              "length": 3300,
+              "width": 1280,
+              "height": 1880
+            },
+            "unit_mass_kg": 5150,
+            "torque_or_thrust_tradeoff": "465-565 ekW prime output; 212 g/kWh BSFC (-1.4% fuel burn) and 250 kg lighter wet skid",
+            "voltage_tradeoff": "480 V AC 3-phase 60 Hz (direct drop-in to active front-end rectifier)",
+            "cost_range_usd": [
+              120000,
+              148000
+            ],
+            "cost_tradeoff": "+10% capex; global Cat marine dealer support",
+            "notes": "Fits cleanly inside Turtle 1.61 m wide sponson engine room with vibration isolators."
+          },
+          {
+            "model": "Volvo Penta D16 MG Marine Genset (500-550 kWe)",
+            "vendor": "Volvo Penta Marine Commercial",
+            "envelope_mm": {
+              "length": 3080,
+              "width": 1160,
+              "height": 1820
+            },
+            "unit_mass_kg": 4100,
+            "torque_or_thrust_tradeoff": "500 kWe prime / 550 kWe max; 1,300 kg lighter and 370 mm shorter than QSK19",
+            "voltage_tradeoff": "400 V (50 Hz) or 480 V (60 Hz) 3-phase AC",
+            "cost_range_usd": [
+              115000,
+              140000
+            ],
+            "cost_tradeoff": "+5% capex; high power-to-weight advantage in narrow sponson hull",
+            "notes": "Best choice if Turtle sponson service walkway width needs extra +60 mm clearance."
+          }
+        ],
+        "modular_swap_adapter": {
+          "mechanical_interface": "Slide-in vibration-isolated steel sub-frame rail (1,020 mm skid rail gauge) accessed via sponson deck crane hatch.",
+          "electrical_interface": "Bolt-on 3-phase Powerlock cam-connectors to active front-end rectifier + J1939 CAN engine harness.",
+          "fluid_interface": "Camlock raw-seawater cooling, dry-break fuel supply/return, and V-band stainless wet exhaust flange.",
+          "swap_time_estimate_min": 180
+        }
+      },
+      {
+        "id": "cummins_qsb67",
+        "subsystem_group": "hybrid_generation",
+        "subsystem": "Hybrid Genset (Mother)",
+        "primary_part": {
+          "model": "Cummins QSB6.7 + Stamford UC27",
+          "vendor": "Cummins Marine",
+          "replaces_v1": "Custom compact microturbine",
+          "applies_to": "1x on Mother (recharges Mother + Daughters)",
+          "quantity_per_vessel": {
+            "mother": 1
+          },
+          "envelope_mm": {
+            "length": 2150,
+            "width": 890,
+            "height": 1240
+          },
+          "unit_mass_kg": 1350,
+          "bsfc_g_kwh": 215,
+          "fuel_type": "MGO / HVO renewable diesel",
+          "approx_unit_cost_usd": 38000,
+          "price_range_usd": [
+            34000,
+            45000
+          ],
+          "confidence": "COTS_VERIFIED"
+        },
+        "electrical_power_contract": {
+          "voltage_v": {
+            "min": 400,
+            "nominal": 480,
+            "max": 500,
+            "bus_type": "3ph_60Hz_AC_rectified_to_600V_DC"
+          },
+          "nominal_current_a": 263.1,
+          "peak_current_a": 300.7,
+          "power_kw": {
+            "nominal": 175.0,
+            "peak": 200.0
+          },
+          "power_factor": 0.8,
+          "duty_cycle": "Surface snorkel recharge of Mother 180 kWh LFP + docked Daughter-U/C packs"
+        },
+        "drop_in_alternatives": [
+          {
+            "model": "John Deere PowerTech 6068SFM85 Marine Genset (175 kWe)",
+            "vendor": "John Deere Marine",
+            "envelope_mm": {
+              "length": 2210,
+              "width": 910,
+              "height": 1280
+            },
+            "unit_mass_kg": 1420,
+            "torque_or_thrust_tradeoff": "150-190 kWe continuous; +70 kg heavier, rugged wet-liner 6.8 L block for long overhaul intervals",
+            "voltage_tradeoff": "400/480 V AC 3-phase (direct rectifier compatibility)",
+            "cost_range_usd": [
+              36000,
+              46000
+            ],
+            "cost_tradeoff": "Comparable cost; broad workboat spare-parts availability",
+            "notes": "Fits Mother forward machinery bay using slotted skid adapter plates."
+          },
+          {
+            "model": "Volvo Penta D8 MG Marine Genset (175-200 kWe)",
+            "vendor": "Volvo Penta Marine Commercial",
+            "envelope_mm": {
+              "length": 2050,
+              "width": 860,
+              "height": 1210
+            },
+            "unit_mass_kg": 1280,
+            "torque_or_thrust_tradeoff": "175-200 kWe prime; -70 kg lighter and 100 mm shorter",
+            "voltage_tradeoff": "400/480 V AC 3-phase",
+            "cost_range_usd": [
+              39000,
+              49000
+            ],
+            "cost_tradeoff": "+10% capex; tighter acoustic enclosure fit",
+            "notes": "Common Volvo service ecosystem if paired with D16 on Turtle."
+          }
+        ],
+        "modular_swap_adapter": {
+          "mechanical_interface": "Universal slotted ISO-rail genset cradle (800 mm rail centers) with 4x captive elastomeric mounts.",
+          "electrical_interface": "400 A 3-phase cam-lock umbilical + J1939 CAN plug.",
+          "fluid_interface": "Quick-disconnect seawater heat exchanger & snorkel intake flange.",
+          "swap_time_estimate_min": 120
+        }
+      },
+      {
+        "id": "lfp_pack_2026",
+        "subsystem_group": "energy_storage",
+        "subsystem": "Energy-Dense Hybrid Battery",
+        "primary_part": {
+          "model": "Corvus Blue Whale Marine LFP ESS",
+          "vendor": "Corvus Energy",
+          "replaces_v1": "Sole reliance on low-density concrete walls for transit range",
+          "applies_to": "2,000 kWh Turtle, 180 kWh Mother, 45 kWh Daughter-U, 60 kWh Daughter-C",
+          "capacity_per_vessel_kwh": {
+            "turtle": 2000,
+            "mother": 180,
+            "daughter_u": 45,
+            "daughter_c": 60
+          },
+          "envelope_mm": {
+            "rack_width": 800,
+            "rack_depth": 1050,
+            "rack_height": 2100
+          },
+          "energy_density_wh_kg": {
+            "module": 130,
+            "room_level": 112
+          },
+          "approx_unit_cost_usd_per_kwh": 210,
+          "price_range_usd_per_kwh": [
+            190,
+            245
+          ],
+          "confidence": "COTS_VERIFIED"
+        },
+        "electrical_power_contract": {
+          "voltage_v": {
+            "min": 620,
+            "nominal": 750,
+            "max": 880,
+            "bus_type": "HV_DC_ESS_string"
+          },
+          "nominal_current_a": 1866.7,
+          "peak_current_a": 2666.7,
+          "power_kw": {
+            "nominal": 1400.0,
+            "peak": 2000.0
+          },
+          "c_rate": {
+            "continuous": 0.7,
+            "peak": 1.0
+          },
+          "contract_basis": "Rated for Turtle 2,000 kWh bank (scalable linearly by string count: 133 A nom / 200 A peak per 100 kWh string; Daughter-U 45 kWh uses 480 V DC sub-string @ 94 A peak)"
+        },
+        "drop_in_alternatives": [
+          {
+            "model": "CATL Marine LFP Cell-to-Rack (EnerOne Marine)",
+            "vendor": "CATL",
+            "envelope_mm": {
+              "rack_width": 780,
+              "rack_depth": 1000,
+              "rack_height": 2050
+            },
+            "unit_mass_kg": 1600,
+            "torque_or_thrust_tradeoff": "1.0C continuous discharge (+43% C-rate vs Blue Whale 0.7C); ~125 Wh/kg rack",
+            "voltage_tradeoff": "768-1000 V DC string voltage (matches Turtle 750 V DC bus via string tap)",
+            "cost_range_usd": [
+              160,
+              195
+            ],
+            "cost_tradeoff": "-18% $/kWh (USD/kWh integrated); requires third-party class fire-suppression cabinet integration",
+            "notes": "Cost leader for large Turtle 2 MWh banks."
+          },
+          {
+            "model": "EST-Floattech Octopus High Energy / Lite Marine ESS",
+            "vendor": "EST-Floattech (NL)",
+            "envelope_mm": {
+              "rack_width": 600,
+              "rack_depth": 850,
+              "rack_height": 1900
+            },
+            "unit_mass_kg": 950,
+            "torque_or_thrust_tradeoff": "Smaller modular trays (0.8C-1.5C depending on Lite/HE variant) package cleanly inside Daughter-U / Daughter-C curved hulls",
+            "voltage_tradeoff": "400-1000 V DC configurable string voltage",
+            "cost_range_usd": [
+              220,
+              275
+            ],
+            "cost_tradeoff": "+15% $/kWh (USD/kWh); DNV/Lloyds type-approved compact trays",
+            "notes": "Preferred modular alternative for Daughter-U (45 kWh) and Daughter-C (60 kWh)."
+          },
+          {
+            "model": "Saft Seanergy 2.0 LFP Marine Module",
+            "vendor": "Saft (TotalEnergies)",
+            "envelope_mm": {
+              "rack_width": 650,
+              "rack_depth": 880,
+              "rack_height": 2000
+            },
+            "unit_mass_kg": 1100,
+            "torque_or_thrust_tradeoff": "1.0C continuous / 2.0C pulse; ultra-long cycle life (>6,000 cycles @ 80% DoD)",
+            "voltage_tradeoff": "600-1000 V DC",
+            "cost_range_usd": [
+              240,
+              295
+            ],
+            "cost_tradeoff": "+25% $/kWh (USD/kWh); premium naval shock & thermal propagation certification",
+            "notes": "Strong fit for manned Daughter-C safety margin."
+          }
+        ],
+        "modular_swap_adapter": {
+          "mechanical_interface": "Slide-out marine rack rails with captive deck-bolted seismic/slamming locks (fits ISO-containerized battery bays on Turtle and bolted keel trays on Daughters).",
+          "electrical_interface": "Blind-mate HV DC busbar quick-disconnect + pre-charge contactor box + Modbus TCP / CANopen BMS gateway.",
+          "swap_time_estimate_min": 60
+        }
+      },
+      {
+        "id": "flygt_pl7101",
+        "subsystem_group": "dewatering_pumps",
+        "subsystem": "Test-Lock Dewatering Pumps",
+        "primary_part": {
+          "model": "Xylem Flygt PL 7101 Submersible Column Pump",
+          "vendor": "Xylem Flygt",
+          "replaces_v1": "4x custom Ø2,400 mm 580 kPa titanium turbopumps",
+          "applies_to": "6x on Giga-Yard Station 4 stepped test lock (<=11.5 m head)",
+          "quantity_per_vessel": {
+            "gigayard_station4": 6
+          },
+          "envelope_mm": {
+            "column_id": 1200,
+            "pump_od": 1160,
+            "length": 2450
+          },
+          "unit_mass_kg": 2650,
+          "rated_flow_l_s": 3600,
+          "max_head_m": 12.0,
+          "approx_unit_cost_usd": 85000,
+          "price_range_usd": [
+            75000,
+            98000
+          ],
+          "confidence": "COTS_VERIFIED"
+        },
+        "electrical_power_contract": {
+          "voltage_v": {
+            "min": 400,
+            "nominal": 480,
+            "max": 690,
+            "bus_type": "3ph_60Hz_shore_VFD"
+          },
+          "nominal_current_a": 374.2,
+          "peak_current_a": 481.1,
+          "power_kw": {
+            "nominal": 280.0,
+            "peak": 360.0
+          },
+          "power_factor": 0.9,
+          "cluster_total_nominal_kw": 1680.0
+        },
+        "drop_in_alternatives": [
+          {
+            "model": "KSB Amacan P 1200 Submersible Column Pump",
+            "vendor": "KSB SE & Co. KGaA",
+            "envelope_mm": {
+              "column_id": 1200,
+              "pump_od": 1150,
+              "length": 2520
+            },
+            "unit_mass_kg": 2750,
+            "torque_or_thrust_tradeoff": "Up to 3,500 L/s at 10-14 m head (+2 m head margin over PL 7101 for spring-tide lock drain)",
+            "voltage_tradeoff": "400-690 V AC 3-phase VFD (direct shore switchgear match)",
+            "cost_range_usd": [
+              80000,
+              105000
+            ],
+            "cost_tradeoff": "+8% unit cost; duplex stainless impeller standard for coastal brine",
+            "notes": "Self-seating conical discharge ring drops directly into 1,200 mm steel column."
+          },
+          {
+            "model": "Sulzer ABS VUPX 1200 Submersible Column Pump",
+            "vendor": "Sulzer",
+            "envelope_mm": {
+              "column_id": 1200,
+              "pump_od": 1155,
+              "length": 2400
+            },
+            "unit_mass_kg": 2580,
+            "torque_or_thrust_tradeoff": "3,400 L/s, 11.5 m head, high-efficiency mixed-flow hydraulics (~84% wire-to-water)",
+            "voltage_tradeoff": "400-690 V AC 3-phase",
+            "cost_range_usd": [
+              78000,
+              102000
+            ],
+            "cost_tradeoff": "+5% unit cost; lower specific kWh per lock drain cycle",
+            "notes": "Compatible with standard overhead monorail winch retrieval."
+          }
+        ],
+        "modular_swap_adapter": {
+          "mechanical_interface": "Winch-retrievable vertical drop-in into 1,200 mm concrete-lined steel discharge column with gravity self-seating bottom cone (zero diver bolts).",
+          "electrical_interface": "Top-of-column IP67 junction box + VFD quick-disconnect motor leads + moisture/temperature sensor plug.",
+          "swap_time_estimate_min": 20,
+          "rework_notes": "Swap a failed pump in ~20 min using jib crane without draining the harbor lock."
+        }
+      },
+      {
+        "id": "hempel_hempaguard",
+        "subsystem_group": "hull_coating",
+        "subsystem": "Low-Drag Foul-Release Coating",
+        "primary_part": {
+          "model": "Hempel Hempaguard X7 / MaX",
+          "vendor": "Hempel A/S",
+          "replaces_v1": "Unground ridged 3DCP concrete finish",
+          "applies_to": "All wetted exterior hull surfaces (Turtle 1,080 m2, Mother 185 m2, DU 18.5 m2, DC 22 m2)",
+          "envelope_mm": {
+            "dry_film_thickness_um": 250,
+            "average_hull_roughness_um": 95
+          },
+          "approx_unit_cost_usd_per_m2": 42,
+          "price_range_usd_per_m2": [
+            36,
+            49
+          ],
+          "service_interval_yr": 5,
+          "confidence": "COTS_VERIFIED"
+        },
+        "electrical_power_contract": {
+          "voltage_v": {
+            "min": 0,
+            "nominal": 0,
+            "max": 0,
+            "bus_type": "passive_hydrodynamic_coating"
+          },
+          "nominal_current_a": 0.0,
+          "peak_current_a": 0.0,
+          "power_kw": {
+            "nominal": 0.0,
+            "peak": 0.0
+          },
+          "propulsion_power_savings_pct": 20.0,
+          "dielectric_synergy": "Applied over 4 mm hydrophobic polyurea barrier (>20 kV/mm) to protect structural concrete battery dielectric isolation."
+        },
+        "drop_in_alternatives": [
+          {
+            "model": "Jotun SeaQuantum X200",
+            "vendor": "Jotun Marine",
+            "envelope_mm": {
+              "dry_film_thickness_um": 300,
+              "average_hull_roughness_um": 110
+            },
+            "torque_or_thrust_tradeoff": "1.0-1.5% speed loss over 60 months; strong static-idle antifouling during long docked standby",
+            "voltage_tradeoff": "Passive (0 V / 0 A); silyl methacrylate copper-oxide chemistry requires local coastal biocide compliance check",
+            "cost_range_usd": [
+              34,
+              44
+            ],
+            "cost_tradeoff": "-10% $/m2 applied; shorter drydock blast-prep tolerance",
+            "notes": "Proven commercial global fleet coating with broad shipyard spray availability."
+          },
+          {
+            "model": "International Intersleek 1100SR",
+            "vendor": "AkzoNobel International Marine",
+            "envelope_mm": {
+              "dry_film_thickness_um": 260,
+              "average_hull_roughness_um": 90
+            },
+            "torque_or_thrust_tradeoff": "Biocide-free fluoropolymer slime-release; AHR < 90 um yields comparable 18-20% drag savings on Daughter-U autonomous loiter",
+            "voltage_tradeoff": "Passive (0 V / 0 A); 100% copper-free so zero galvanic risk near sensors or structural battery busbars",
+            "cost_range_usd": [
+              45,
+              58
+            ],
+            "cost_tradeoff": "+15% $/m2 applied; permits unrestricted operation in strict biocide-free marine sanctuaries",
+            "notes": "Ideal for coastal test tanks and environmentally restricted ports."
+          }
+        ],
+        "modular_swap_adapter": {
+          "mechanical_interface": "Universal marine epoxy tie-coat primer bonded to sand-swept 4 mm polyurea dielectric skin.",
+          "electrical_interface": "Zero electrical penetrations; compatible with sacrificial zinc anodes on Rim Drive POD flanges.",
+          "rework_notes": "Any alternative topcoat sprays directly onto the same standard epoxy tie-coat without stripping the structural dielectric barrier."
+        }
+      }
+    ]
+  },
+  "scale_1to12_daughter_u_demonstrator": {
+    "track_description": "Gate-0 IKEA-simple hobbyist build pack for a functional 1:12 Daughter-U benchtop and water-tank demonstrator (400 x 145.8 x 98.3 mm, split flat-bed shells <= 220 mm).",
+    "scale_ratio": "1:12",
+    "envelope_mm": {
+      "length": 400.0,
+      "beam": 145.8,
+      "height": 98.3,
+      "max_single_printed_part_mm": 210.0,
+      "printer_bed_min_mm": [
+        220,
+        220
+      ]
+    },
+    "logic_pullup_contract": {
+      "controller_board": "PCA9685 16-Channel 12-Bit I2C PWM Breakout",
+      "vcc_pin_rail": "LOGIC_3V3",
+      "vcc_pin_voltage_v": 3.3,
+      "vcc_forbidden_voltage_v": 5.0,
+      "vplus_servo_rail": "SERVO_5V",
+      "vplus_servo_voltage_v": 5.0,
+      "onboard_i2c_pullup_ohm": 10000,
+      "i2c_bus_voltage_v": 3.3,
+      "mcu_gpio_abs_max_v": 3.6,
+      "i2c_bus_capacitance_pf": 80,
+      "rule": "STRICT RULE: Tie PCA9685 VCC strictly to 3.3V (NEVER 5V) so onboard 10 kOhm I2C pull-ups never over-voltage 3.3V XIAO ESP32-S3 / Pico 2 W SDA/SCL pins. Feed 5V/5A UBEC exclusively to the isolated PCA9685 V+ terminal block."
+    },
+    "power_rails": {
+      "BATT_12V8": {
+        "source": "4S LiFePO4 Battery Pack (3000-6000 mAh, >= 20A BMS)",
+        "nominal_v": 12.8,
+        "min_v": 10.0,
+        "max_v": 14.6,
+        "lvc_abort_v": 11.2,
+        "continuous_limit_a": 20.0,
+        "peak_limit_a": 35.0,
+        "fuse_rating_a": 15.0,
+        "pack_esr_ohm": 0.045,
+        "fuse_r_ohm": 0.012,
+        "harness_r_ohm": 0.030,
+        "connector": "XT60"
+      },
+      "SERVO_5V": {
+        "source": "5V / 5A Switching UBEC (fed from BATT_12V8 via 15A fuse)",
+        "nominal_v": 5.0,
+        "min_v": 4.8,
+        "max_v": 5.2,
+        "brownout_min_v": 4.0,
+        "continuous_limit_a": 5.0,
+        "burst_limit_a": 6.0,
+        "ubec_efficiency": 0.88,
+        "ubec_rout_ohm": 0.06,
+        "recommended_cable_r_ohm": 0.22,
+        "rejected_cable_r_ohm": 0.60,
+        "bulk_cap_uf": 1000,
+        "bulk_cap_esr_ohm": 0.05,
+        "comparison_bulk_cap_uf": 470,
+        "comparison_bulk_cap_esr_ohm": 0.10
+      },
+      "MCU_VIN_ISO": {
+        "source": "SERVO_5V through inline 1N5819 Schottky anti-backfeed diode",
+        "nominal_v": 4.66,
+        "min_v": 3.60,
+        "max_v": 5.50,
+        "anti_backfeed_diode": "1N5819",
+        "diode_vf_v": 0.34,
+        "diode_max_current_a": 1.0,
+        "diode_reverse_v": 40.0,
+        "local_decoupling_cap_uf": 100
+      },
+      "LOGIC_3V3": {
+        "source": "Onboard XIAO ESP32-S3 3.3V LDO regulator (fed from MCU_VIN_ISO)",
+        "nominal_v": 3.3,
+        "min_v": 3.0,
+        "max_v": 3.6,
+        "ldo_dropout_v": 0.25,
+        "mcu_bod_threshold_v": 3.0,
+        "continuous_limit_a": 0.50
+      }
+    },
+    "power_and_isolation": {
+      "battery": {
+        "model": "4S LiFePO4 12.8V 3000-6000 mAh Pack (XT60 + 20A BMS)",
+        "voltage_v": {
+          "min": 10.0,
+          "nominal": 12.8,
+          "max": 14.6
+        },
+        "controller_lvc_abort_v": 11.2,
+        "price_range_usd": [
+          25,
+          45
+        ]
+      },
+      "ubec": {
+        "model": "5V / 5A Switching UBEC (e.g., Hobbywing 5A UBEC or Pololu D24V50F5)",
+        "input_voltage_v": [
+          6.0,
+          23.0
+        ],
+        "output_voltage_v": 5.0,
+        "output_continuous_a": 5.0,
+        "simultaneous_4x_stall_a": 3.0,
+        "stall_margin_ratio": 1.67,
+        "bulk_capacitor": "1000 uF 16V low-ESR electrolytic on PCA9685 V+ rail",
+        "price_range_usd": [
+          8,
+          16
+        ]
+      },
+      "anti_backfeed": {
+        "diode": "1N5819 Schottky Diode (40V, 1A, Vf ~ 0.34V)",
+        "placement": "Anode on 5V UBEC output -> Cathode on XIAO ESP32-S3 5V VIN pin",
+        "usb_c_disconnect_rule": "MANDATORY: Always unplug laptop USB-C cable BEFORE energizing the 4S LiFePO4 battery or external 5V UBEC. The 1N5819 diode blocks backfeed from 5V UBEC into laptop USB-C, and prevents servo rail sag from discharging the MCU local 100 uF reservoir, but is secondary to unplugging USB-C during bench bring-up.",
+        "price_range_usd": [
+          1,
+          3
+        ]
+      },
+      "system_safety_thresholds": {
+        "tmax_abort_c": 55.0,
+        "vin_min_abort_v": 11.2,
+        "isum_max_abort_a": 10.5,
+        "servo_rail_min_v": 4.0,
+        "mcu_3v3_min_v": 3.0
+      }
+    },
+    "components": {
+      "mcu": {
+        "id": "mcu_xiao_esp32s3",
+        "primary": {
+          "model": "Seeed XIAO ESP32-S3",
+          "vendor": "Seeed Studio",
+          "logic_voltage_v": 3.3,
+          "power_rail": "MCU_VIN_ISO",
+          "logic_rail": "LOGIC_3V3",
+          "input_voltage_v": {
+            "min": 3.6,
+            "nominal": 5.0,
+            "max": 5.5
+          },
+          "nominal_current_a": 0.15,
+          "peak_current_a": 0.35,
+          "envelope_mm": {
+            "length": 21.0,
+            "width": 17.5,
+            "height": 3.5
+          },
+          "i2c_pins": {
+            "sda": "GPIO5 (D4)",
+            "scl": "GPIO6 (D5)"
+          },
+          "price_range_usd": [
+            7,
+            10
+          ]
+        },
+        "drop_in_alternatives": [
+          {
+            "model": "Seeed XIAO ESP32-C3",
+            "vendor": "Seeed Studio",
+            "logic_voltage_v": 3.3,
+            "envelope_mm": {
+              "length": 21.0,
+              "width": 17.5,
+              "height": 3.5
+            },
+            "tradeoff": "Pin-for-pin drop-in into the exact same <8g mcu_tray_xiao.stl (zero reprint!); single-core RISC-V with lower ~0.25A peak current; no PSRAM.",
+            "price_range_usd": [
+              5,
+              7
+            ]
+          },
+          {
+            "model": "Raspberry Pi Pico 2 W (RP2350)",
+            "vendor": "Raspberry Pi",
+            "logic_voltage_v": 3.3,
+            "envelope_mm": {
+              "length": 51.0,
+              "width": 21.0,
+              "height": 3.9
+            },
+            "tradeoff": "Dual-core Arm/RISC-V + Wi-Fi, native MicroPython/CircuitPython support, abundant PIO/PWM pins; swaps via 7.4g (<8g) snap-in mcu_tray_pico2w.stl.",
+            "price_range_usd": [
+              7,
+              10
+            ]
+          }
+        ]
+      },
+      "pwm_expander": {
+        "id": "pwm_pca9685",
+        "primary": {
+          "model": "PCA9685 16-Channel 12-Bit I2C PWM Servo Driver",
+          "vendor": "Generic / Adafruit",
+          "vcc_rail": "LOGIC_3V3",
+          "vplus_rail": "SERVO_5V",
+          "vcc_voltage_v": {
+            "min": 2.3,
+            "nominal": 3.3,
+            "max": 5.5
+          },
+          "i2c_address_hex": "0x40",
+          "pwm_freq_hz": 50,
+          "logic_current_a": 0.015,
+          "envelope_mm": {
+            "length": 62.5,
+            "width": 25.4,
+            "height": 14.0
+          },
+          "price_range_usd": [
+            4,
+            15
+          ]
+        },
+        "drop_in_alternatives": [
+          {
+            "model": "Adafruit 16-Channel PWM/Servo Bonnet / STEMMA QT PCA9685",
+            "vendor": "Adafruit",
+            "tradeoff": "Higher-grade polarity-protection MOSFET and authentic NXP IC; identical I2C address 0x40 and software driver.",
+            "price_range_usd": [
+              14,
+              18
+            ]
+          },
+          {
+            "model": "Direct MCU Hardware PWM (4x GPIO via 220 Ohm series resistors)",
+            "vendor": "Built-in MCU peripheral",
+            "tradeoff": "Zero extra PCB cost; frees 7.8g tray, but uses 5 MCU GPIO pins directly and requires star-wired 5V/GND servo distribution header.",
+            "price_range_usd": [
+              0,
+              2
+            ]
+          }
+        ]
+      },
+      "bay_and_dive_plane_actuators": {
+        "id": "servos_4x_mg90s",
+        "quantity": 4,
+        "channels": [
+          {
+            "channel": 0,
+            "name": "dorsal_bay_door",
+            "cad_key": "duTop",
+            "rom_deg": [
+              0.0,
+              82.0
+            ],
+            "neutral_deg": 0.0
+          },
+          {
+            "channel": 1,
+            "name": "ventral_drop_bay_door",
+            "cad_key": "duBottom",
+            "rom_deg": [
+              0.0,
+              78.0
+            ],
+            "neutral_deg": 0.0
+          },
+          {
+            "channel": 2,
+            "name": "x_stern_dive_plane_port",
+            "cad_key": "divePlanePort",
+            "rom_deg": [
+              -30.0,
+              30.0
+            ],
+            "neutral_deg": 0.0
+          },
+          {
+            "channel": 3,
+            "name": "x_stern_dive_plane_stbd",
+            "cad_key": "divePlaneStbd",
+            "rom_deg": [
+              -30.0,
+              30.0
+            ],
+            "neutral_deg": 0.0
+          }
+        ],
+        "primary": {
+          "model": "MG90S Metal-Gear 9g Micro Servo",
+          "vendor": "TowerPro / De Facto Standard",
+          "power_rail": "SERVO_5V",
+          "voltage_v": {
+            "min": 4.8,
+            "nominal": 5.0,
+            "max": 6.0
+          },
+          "idle_current_a": 0.02,
+          "running_current_a": 0.25,
+          "stall_current_a": 0.75,
+          "simultaneous_4x_stall_a": 3.0,
+          "stall_torque_nm_at_4v8": 0.177,
+          "stall_torque_kgcm_at_4v8": 1.8,
+          "stall_torque_kgcm_at_6v0": 2.2,
+          "pwm_pulse_us": [
+            500,
+            2500
+          ],
+          "envelope_mm": {
+            "length": 22.8,
+            "width": 12.2,
+            "height": 28.5
+          },
+          "unit_mass_g": 13.4,
+          "price_range_usd_each": [
+            3,
+            6
+          ]
+        },
+        "drop_in_alternatives": [
+          {
+            "model": "TowerPro SG92R Carbon-Gear 9g Micro Servo",
+            "vendor": "TowerPro",
+            "power_rail": "SERVO_5V",
+            "voltage_v": {
+              "min": 4.8,
+              "nominal": 5.0,
+              "max": 6.0
+            },
+            "stall_current_a": 0.65,
+            "simultaneous_4x_stall_a": 2.6,
+            "stall_torque_kgcm_at_4v8": 2.5,
+            "unit_mass_g": 9.0,
+            "tradeoff": "Lighter (9g) and quieter with 2.5 kg-cm torque and lower stall draw (2.6A total -> 1.92x UBEC margin); carbon gears less shock-tolerant than MG90S brass gears; exact same 22.8x12.2 mm pocket.",
+            "price_range_usd_each": [
+              4,
+              7
+            ]
+          },
+          {
+            "model": "MG90D Digital Metal-Gear Micro Servo",
+            "vendor": "TowerPro",
+            "power_rail": "SERVO_5V",
+            "voltage_v": {
+              "min": 4.8,
+              "nominal": 5.0,
+              "max": 6.0
+            },
+            "stall_current_a": 0.80,
+            "simultaneous_4x_stall_a": 3.2,
+            "stall_torque_kgcm_at_4v8": 2.4,
+            "unit_mass_g": 13.0,
+            "tradeoff": "Digital control loop gives tighter 2 us deadband and crisper X-stern dive-plane hold; 3.2A simultaneous stall still gives 1.56x UBEC margin; exact same drop-in pocket.",
+            "price_range_usd_each": [
+              6,
+              10
+            ]
+          }
+        ],
+        "incompatible_lookalikes": [
+          {
+            "model": "12V Micro-Servos / 12V HV Bus Servos (e.g., 12V Dynamixel XC330, 12V industrial micro-servos)",
+            "status": "INCOMPATIBLE_DO_NOT_MIX",
+            "voltage_v": {
+              "min": 9.0,
+              "nominal": 12.0,
+              "max": 14.8
+            },
+            "hazard": "Lookalike micro-servo bodies rated for 12V will fail to torque on the 5V UBEC rail, and wiring 5V MG90S servos onto a 12V/12.8V bus destroys their internal H-bridge PCB and motor within seconds. Verify every side sticker in Gate 0b!"
+          }
+        ]
+      },
+      "main_thruster": {
+        "id": "thruster_t200",
+        "quantity": 1,
+        "channel": 4,
+        "primary": {
+          "model": "BlueRobotics T200 Thruster + Basic ESC 30A (R3)",
+          "vendor": "BlueRobotics",
+          "power_rail": "BATT_12V8",
+          "voltage_v": {
+            "min": 12.0,
+            "nominal": 12.8,
+            "max": 16.0
+          },
+          "hardware_max_current_a": 25.0,
+          "tank_mode_software_cap_a": 8.0,
+          "tank_mode_throttle_cap_pct": 50.0,
+          "nominal_cruise_current_a": 2.5,
+          "esc_startup_inrush_a": 4.5,
+          "esc_startup_inrush_ms": 15.0,
+          "pwm_neutral_us": 1500,
+          "pwm_range_us": [
+            1100,
+            1900
+          ],
+          "static_thrust_kgf_at_12v_full": 3.7,
+          "static_thrust_kgf_tank_cap": 1.2,
+          "envelope_mm": {
+            "od": 100.0,
+            "length": 113.0
+          },
+          "unit_mass_g": 344,
+          "swap_pod_part": "thruster_swap_pod_t200",
+          "price_range_usd": [
+            215,
+            260
+          ]
+        },
+        "drop_in_alternatives": [
+          {
+            "model": "2212 1000KV Waterproof Brushless Outrunner + 30A Waterproof Marine Bi-Directional ESC + 50mm 3-Blade Prop",
+            "vendor": "Generic Marine RC / Hobbywing",
+            "power_rail": "BATT_12V8",
+            "voltage_v": {
+              "min": 11.1,
+              "nominal": 12.8,
+              "max": 14.8
+            },
+            "hardware_max_current_a": 15.0,
+            "tank_mode_software_cap_a": 8.0,
+            "static_thrust_kgf_tank_cap": 0.85,
+            "swap_pod_part": "thruster_swap_pod_2212",
+            "tradeoff": "80% lower cost for hobbyist tank demos; swaps via 9.8g (<11g) reprintable rc_thruster_swap_cradle_2212.stl pod; rinse bearings with fresh water after chlorinated/salt tank runs.",
+            "price_range_usd": [
+              25,
+              45
+            ]
+          },
+          {
+            "model": "2830 ROV Micro-Thruster (12-16V) + 30A Bi-Directional ESC",
+            "vendor": "Generic ROV COTS",
+            "power_rail": "BATT_12V8",
+            "voltage_v": {
+              "min": 12.0,
+              "nominal": 12.8,
+              "max": 16.0
+            },
+            "hardware_max_current_a": 16.0,
+            "tank_mode_software_cap_a": 8.0,
+            "static_thrust_kgf_tank_cap": 1.1,
+            "swap_pod_part": "thruster_swap_pod_2212",
+            "tradeoff": "Mid-price shrouded ROV thruster (~Ø78 mm); drops onto the 2212/ROV stern swap pod bolt circle.",
+            "price_range_usd": [
+              45,
+              85
+            ]
+          }
+        ]
+      }
+    },
+    "wiring_netlist": [
+      {
+        "net": "BATT_12V8_MAIN",
+        "from": "4S LiFePO4 XT60 (+)",
+        "to": [
+          "15A Inline Blade Fuse",
+          "T200/2212 ESC VBAT (+)",
+          "5V/5A UBEC VIN (+)"
+        ],
+        "rail": "BATT_12V8",
+        "wire_awg": 14,
+        "max_length_mm": 250
+      },
+      {
+        "net": "SERVO_5V_RAIL",
+        "from": "5V/5A UBEC VOUT (+)",
+        "to": [
+          "1000uF 16V Low-ESR Bulk Cap (+)",
+          "PCA9685 V+ Terminal Block",
+          "4x MG90S Servo V+ (via PCA9685 CH0-CH3)",
+          "1N5819 Schottky Anode"
+        ],
+        "rail": "SERVO_5V",
+        "wire_awg": 18,
+        "max_length_mm": 180,
+        "max_roundtrip_r_ohm": 0.22
+      },
+      {
+        "net": "MCU_VIN_ISOLATED",
+        "from": "1N5819 Schottky Cathode",
+        "to": [
+          "100uF + 0.1uF Local Decoupling Cap (+)",
+          "XIAO ESP32-S3 5V VIN Pin"
+        ],
+        "rail": "MCU_VIN_ISO",
+        "wire_awg": 22,
+        "max_length_mm": 100
+      },
+      {
+        "net": "LOGIC_3V3_RAIL",
+        "from": "XIAO ESP32-S3 3V3 Output Pin",
+        "to": [
+          "PCA9685 VCC Logic Pin (NEVER 5V!)",
+          "PCA9685 Onboard 10k I2C Pull-Ups"
+        ],
+        "rail": "LOGIC_3V3",
+        "wire_awg": 24,
+        "max_length_mm": 120
+      },
+      {
+        "net": "I2C_SDA_SCL",
+        "from": "XIAO ESP32-S3 D4(SDA)/D5(SCL)",
+        "to": [
+          "PCA9685 SDA/SCL"
+        ],
+        "rail": "LOGIC_3V3",
+        "pullup_rail": "LOGIC_3V3",
+        "pullup_ohm": 10000,
+        "wire_awg": 26,
+        "max_length_mm": 120
+      },
+      {
+        "net": "ESC_PWM_SIGNAL",
+        "from": "PCA9685 CH4 PWM Signal (3.3V logic)",
+        "to": [
+          "T200 Basic ESC Signal White Wire (optocoupled / no BEC red wire connected)"
+        ],
+        "rail": "LOGIC_3V3",
+        "wire_awg": 26,
+        "max_length_mm": 220
+      },
+      {
+        "net": "GND_STAR",
+        "from": "4S LiFePO4 XT60 (-)",
+        "to": [
+          "ESC GND",
+          "UBEC GND",
+          "Bulk Cap (-)",
+          "PCA9685 GND",
+          "XIAO ESP32-S3 GND"
+        ],
+        "rail": "GND",
+        "wire_awg": 14,
+        "note": "Single star-ground bus bar prevents ESC return currents from lifting MCU/I2C ground reference."
+      }
+    ],
+    "have_vs_buy": {
+      "fastener_simplicity_rule": "1 structural screw size ONLY (M3x12 SHCS) + bundled MG90S center horn screws; zero M2 ear screws, zero glue, zero heat-set inserts.",
+      "structural_screw_spec": {
+        "size": "M3x12 SHCS (DIN 912, 316 Stainless Steel)",
+        "driver": "2.5 mm hex key (Ø8x55 mm clear straight-in access)",
+        "quantity_used": 16,
+        "quantity_pack_buy": 25,
+        "clearance_hole_mm": 3.4,
+        "pilot_hole_mm": 2.85,
+        "min_wall_ligament_mm": 2.2
+      },
+      "bundled_fasteners_reused": {
+        "item": "4x MG90S center horn screws (included in servo bag)",
+        "interface": "Keyed single-arm horn recess pockets in bay/dive-plane couplers (zero extra M2 pack needed)"
+      },
+      "eliminated_hardware": [
+        "M2 servo ear screws (replaced by drop-in cradles + orange gravity-safe snap keeper clips)",
+        "M2 case-back screws",
+        "Heat-set brass inserts (replaced by 2.85 mm direct-thread printed pilot holes with snug-stop rule)",
+        "Cyanoacrylate/epoxy glue (all modules bolt or snap cleanly for repair)",
+        "Custom soldered PCBs (Wago/screw-terminal + 1N5819 inline diode + JST/DuPont headers)"
+      ],
+      "have_commonly": [
+        "FDM 3D printer with >= 220x220 mm bed & 0.4 mm nozzle",
+        "PETG or PLA+ filament: Light Gray (main shells) + Bright Orange (clips/adapters)",
+        "2.5 mm hex driver & small Phillips #0 screwdriver (for bundled horn screws)",
+        "Digital calipers (for Gate 0a test_coupon.stl fit check)",
+        "Digital multimeter (for Gate 0d continuity & polarity check)",
+        "USB-C data cable (for flashing XIAO ESP32-S3 — UNPLUG before battery power!)"
+      ],
+      "buy_bom": [
+        {
+          "item": "Seeed XIAO ESP32-S3 (or XIAO ESP32-C3 / Pico 2 W)",
+          "qty": 1,
+          "price_range_usd": [
+            5,
+            10
+          ]
+        },
+        {
+          "item": "PCA9685 16-Ch I2C PWM Servo Driver Breakout",
+          "qty": 1,
+          "price_range_usd": [
+            4,
+            15
+          ]
+        },
+        {
+          "item": "MG90S 9g Metal-Gear Micro Servo (4.8-6.0V ONLY!)",
+          "qty": 4,
+          "price_range_usd": [
+            12,
+            24
+          ]
+        },
+        {
+          "item": "Main Thruster: 2212 1000KV Waterproof Brushless + 30A Marine ESC (budget) OR BlueRobotics T200 + Basic ESC (pro)",
+          "qty": 1,
+          "price_range_usd": [
+            25,
+            260
+          ]
+        },
+        {
+          "item": "4S LiFePO4 12.8V 3000-6000 mAh Pack (XT60, >= 20A BMS)",
+          "qty": 1,
+          "price_range_usd": [
+            25,
+            45
+          ]
+        },
+        {
+          "item": "5V / 5A Switching UBEC + 1000uF 16V Low-ESR Cap + 1N5819 Schottky Diode + 15A Inline Fuse",
+          "qty": 1,
+          "price_range_usd": [
+            11,
+            22
+          ]
+        },
+        {
+          "item": "M3x12 Stainless SHCS Screws (pack of 25)",
+          "qty": 1,
+          "price_range_usd": [
+            4,
+            8
+          ]
+        },
+        {
+          "item": "14 AWG XT60 + 18 AWG Silicone Servo Power Wire (short thick leads <= 0.22 Ohm)",
+          "qty": 1,
+          "price_range_usd": [
+            6,
+            12
+          ]
+        }
+      ],
+      "estimated_total_budget_build_usd": [
+        92,
+        181
+      ],
+      "estimated_total_t200_build_usd": [
+        282,
+        396
+      ]
+    },
+    "modular_repair_map": [
+      {
+        "part_id": "test_coupon",
+        "stl_file": "parts/test_coupon.stl",
+        "mass_g": 8.0,
+        "print_time_min": 15,
+        "color": "light_gray",
+        "engraved_id": "F2F-C1",
+        "swap_target": "Gate-0a calibration coupon: M3 clearance/pilot holes, MG90S pocket, keyed horn recess, snap rib, ec3 dovetail"
+      },
+      {
+        "part_id": "mcu_tray_xiao",
+        "stl_file": "parts/mcu_tray_xiao.stl",
+        "mass_g": 6.2,
+        "print_time_min": 14,
+        "color": "orange",
+        "engraved_id": "MCU-XIAO",
+        "swap_target": "Seeed XIAO ESP32-S3 or XIAO ESP32-C3 drop-in snap tray (<8g)"
+      },
+      {
+        "part_id": "mcu_tray_pico2w",
+        "stl_file": "parts/mcu_tray_pico2w.stl",
+        "mass_g": 7.4,
+        "print_time_min": 16,
+        "color": "orange",
+        "engraved_id": "MCU-PICO",
+        "swap_target": "Raspberry Pi Pico 2 W drop-in snap tray (<8g)"
+      },
+      {
+        "part_id": "pca9685_carrier",
+        "stl_file": "parts/pca9685_carrier.stl",
+        "mass_g": 7.8,
+        "print_time_min": 16,
+        "color": "orange",
+        "engraved_id": "PWM-9685",
+        "swap_target": "PCA9685 16-ch PWM breakout board snap cradle"
+      },
+      {
+        "part_id": "servo_cradle_bay",
+        "stl_file": "parts/servo_cradle_bay.stl",
+        "mass_g": 5.6,
+        "print_time_min": 12,
+        "color": "orange",
+        "engraved_id": "SRV-BAY",
+        "swap_target": "MG90S / SG92R / MG90D drop-in cradle + snap keeper clip for dorsal/ventral bay doors"
+      },
+      {
+        "part_id": "servo_cradle_stern",
+        "stl_file": "parts/servo_cradle_stern.stl",
+        "mass_g": 6.1,
+        "print_time_min": 13,
+        "color": "orange",
+        "engraved_id": "SRV-XST",
+        "swap_target": "MG90S / SG92R / MG90D drop-in cradle for X-stern dive planes"
+      },
+      {
+        "part_id": "keyed_horn_coupler",
+        "stl_file": "parts/keyed_horn_coupler.stl",
+        "mass_g": 2.8,
+        "print_time_min": 7,
+        "color": "orange",
+        "engraved_id": "HRN-9G",
+        "swap_target": "Keyed single-arm horn recess coupler reusing bundled center horn screw"
+      },
+      {
+        "part_id": "thruster_swap_pod_t200",
+        "stl_file": "parts/rc_thruster_swap_cradle_t200.stl",
+        "mass_g": 10.4,
+        "print_time_min": 22,
+        "color": "orange",
+        "engraved_id": "POD-T200",
+        "swap_target": "BlueRobotics T200 stern cartridge swap pod (<11g)"
+      },
+      {
+        "part_id": "thruster_swap_pod_2212",
+        "stl_file": "parts/rc_thruster_swap_cradle_2212.stl",
+        "mass_g": 9.8,
+        "print_time_min": 20,
+        "color": "orange",
+        "engraved_id": "POD-2212",
+        "swap_target": "2212 1000KV waterproof brushless + 50mm shroud stern swap pod (<11g)"
+      },
+      {
+        "part_id": "ubec_fuse_clip",
+        "stl_file": "parts/ubec_fuse_clip.stl",
+        "mass_g": 4.9,
+        "print_time_min": 11,
+        "color": "orange",
+        "engraved_id": "PWR-5V",
+        "swap_target": "5V/5A UBEC + 1N5819 anti-backfeed diode & 1000uF cap retention clip"
+      },
+      {
+        "part_id": "bay_hatch_keeper_clip",
+        "stl_file": "parts/bay_hatch_keeper_clip.stl",
+        "mass_g": 3.2,
+        "print_time_min": 8,
+        "color": "orange",
+        "engraved_id": "CLP-SNAP",
+        "swap_target": "Gravity-safe snap catch tooth & 4S LiFePO4 battery retention clip"
+      }
+    ]
+  }
+}

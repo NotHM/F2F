@@ -1,0 +1,251 @@
+{
+  "schema_version": "1.0",
+  "generated_utc": "2026-12-23T09:18:25.402611+00:00",
+  "manifest_path": "/Users/h/Desktop/PROJECTS/Engineering/F2F/hardware/parts_manifest.json",
+  "netlist_path": "/Users/h/Desktop/PROJECTS/Engineering/F2F/hardware/electrical/power_bus_stall.cir",
+  "verification_tier": "ngspice_verified",
+  "ngspice_status": "ngspice_executed_ok",
+  "physically_verified": false,
+  "erc_passed": true,
+  "violation_count": 0,
+  "checks_run": 9,
+  "checks": [
+    {
+      "rule_id": "ERC-001",
+      "name": "Manifest Schema & Full-Scale COTS Completeness",
+      "passed": true,
+      "severity": "ERROR",
+      "details": "Validated schema_version=1.0 and all 7 full-scale v2 COTS subsystems (each with electrical contract, >=2 drop-in alternatives, and modular swap adapter).",
+      "metrics": {
+        "full_scale_subsystem_count": 7,
+        "min_alternatives_per_subsystem": 2
+      }
+    },
+    {
+      "rule_id": "ERC-002",
+      "name": "Voltage Domain Compatibility",
+      "passed": true,
+      "severity": "ERROR",
+      "details": "All voltage domains compatible: MCU(4.66V->3.3V), 4xMG90S(5.0V within 4.8-6.0V), T200(12.8V within 12.0-16.0V), UBEC_in(10.0-14.6V within 6.0-23.0V)",
+      "metrics": {
+        "domains_checked": 4
+      }
+    },
+    {
+      "rule_id": "ERC-003",
+      "name": "PCA9685 3.3V Logic Pull-Up Contract",
+      "passed": true,
+      "severity": "ERROR",
+      "details": "PCA9685 VCC strictly tied to 3.3V (<= 3.6V MCU GPIO abs max); onboard 10k pull-ups on 80pF bus give tr=678 ns (PASS <= 1000 ns @ 100 kHz; add external 4.7k to 3V3 if running 400 kHz Fast-Mode).",
+      "metrics": {
+        "pca9685_vcc_v": 3.3,
+        "i2c_pullup_ohm": 10000.0,
+        "i2c_rise_time_ns": 677.8,
+        "std_mode_100khz_limit_ns": 1000.0,
+        "negative_selftest_5v_vcc_rejected": true
+      }
+    },
+    {
+      "rule_id": "ERC-004",
+      "name": "Simultaneous Stall Current vs UBEC & Main Bus Limits",
+      "passed": true,
+      "severity": "ERROR",
+      "details": "4x MG90S simultaneous stall = 3.00A vs 5.0A UBEC (1.67x margin; 1.49x with 0.35A MCU Wi-Fi peak). Tank-mode 12.8V bus peak = 9.49A <= 10.5A abort / 15A fuse / 20A BMS.",
+      "metrics": {
+        "simultaneous_4x_stall_a": 3.0,
+        "ubec_limit_a": 5.0,
+        "stall_margin_ratio": 1.667,
+        "servo_plus_mcu_peak_a": 3.35,
+        "combined_ubec_margin_ratio": 1.493,
+        "ubec_reflected_12v_a": 1.49,
+        "tank_mode_12v_peak_a": 9.49,
+        "isum_abort_a": 10.5
+      }
+    },
+    {
+      "rule_id": "ERC-005",
+      "name": "Mixed-Voltage Bus Rejection & Lookalike Guard",
+      "passed": true,
+      "severity": "ERROR",
+      "details": "Verified all 3 approved 9g servo variants (MG90S/SG92R/MG90D) share 4.8-6.0V rail; 12V micro-servo lookalike explicitly flagged and rejected in negative self-test (Incompatible lookalike '12V Micro-Servos / 12V HV Bus Servos (e.g., 12V Dynamixel XC330, 12V industrial micro-servos)' present on 5.0V bus).",
+      "metrics": {
+        "approved_servo_variants": [
+          "MG90S Metal-Gear 9g Micro Servo",
+          "TowerPro SG92R Carbon-Gear 9g Micro Servo",
+          "MG90D Digital Metal-Gear Micro Servo"
+        ],
+        "incompatible_lookalike_count": 1,
+        "negative_selftest_12v_mix_rejected": true
+      }
+    },
+    {
+      "rule_id": "ERC-006",
+      "name": "1N5819 Anti-Backfeed Diode & USB-C Isolation Rule",
+      "passed": true,
+      "severity": "ERROR",
+      "details": "1N5819 Schottky diode (Vf=0.34V) yields V_ldo_in=4.66V (+1.11V headroom above 3.3V+0.25V LDO dropout) and explicit USB-C unplug rule present.",
+      "metrics": {
+        "diode": "1N5819",
+        "vf_v": 0.34,
+        "v_ldo_in_nominal_v": 4.66,
+        "ldo_headroom_nominal_v": 1.11
+      }
+    },
+    {
+      "rule_id": "ERC-007",
+      "name": "Analytical 15ms Simultaneous Stall + ESC Step Droop (0.22 vs 0.60 ohm)",
+      "passed": true,
+      "severity": "ERROR",
+      "details": "Recommended 0.22 ohm + 1000uF holds V5=4.09V & V3V3=3.30V (+0.20V LDO headroom, ZERO brownout). Skinny 0.60 ohm collapses to V5=2.85V & V3V3=2.27V even with 1000uF (tau=0.71ms << 15ms, proving cable resistance dominates bulk cap size). 4S LiFePO4 bus dips to 12.28V >= 11.2V LVC during 4.5A ESC step.",
+      "metrics": {
+        "recommended_v5_min_v": 4.09,
+        "recommended_v3v3_min_v": 3.3,
+        "skinny_v5_min_v": 2.855,
+        "skinny_v3v3_min_v": 2.265,
+        "batt_bus_min_v": 12.283,
+        "batt_pulse_current_a": 5.94
+      }
+    },
+    {
+      "rule_id": "ERC-008",
+      "name": "Modular Repair Map (<15g Adapters, <8g MCU Trays, <11g Thruster Pods)",
+      "passed": true,
+      "severity": "ERROR",
+      "details": "All 11 modular printed parts satisfy mass caps (max part = 10.4g < 15g).",
+      "metrics": {
+        "modular_part_count": 11,
+        "max_part_mass_g": 10.4
+      }
+    },
+    {
+      "rule_id": "ERC-009",
+      "name": "Ngspice Netlist Structural Syntax Check",
+      "passed": true,
+      "severity": "INFO",
+      "details": "power_bus_stall.cir verified structurally (143 lines, 18 .param symbols, balanced braces, D1N5819 & .tran present).",
+      "metrics": {}
+    }
+  ],
+  "analytical_transient_droop": {
+    "method": "exact_analytical_ohms_law_and_rc_step_response",
+    "stall_pulse_ms": 15.0,
+    "simultaneous_servo_stall_a": 3.0,
+    "mcu_active_load_a": 0.25,
+    "battery_esc_step": {
+      "v_batt_nominal_v": 12.8,
+      "r_batt_total_ohm": 0.087,
+      "esc_startup_inrush_a": 4.5,
+      "ubec_reflected_a": 1.443,
+      "total_pulse_a": 5.943,
+      "v_batt_min_v": 12.283,
+      "lvc_abort_v": 11.2,
+      "passed": true
+    },
+    "servo_rail_cases": [
+      {
+        "case_id": "A1_thick_1000uF",
+        "cable_label": "Short thick 18 AWG cable (0.22 ohm) + 1000uF [RECOMMENDED]",
+        "cable_r_ohm": 0.22,
+        "bulk_cap_uf": 1000,
+        "bulk_cap_esr_ohm": 0.05,
+        "rc_tau_ms": 0.33,
+        "stall_duration_ms": 15.0,
+        "v5_initial_v": 4.908,
+        "v5_min_v": 4.09,
+        "v5_steady_state_v": 4.09,
+        "v_ldo_in_min_v": 3.75,
+        "v3v3_min_v": 3.3,
+        "ldo_headroom_v": 0.2,
+        "servo_brownout": false,
+        "mcu_brownout": false,
+        "expected_outcome": "PASS",
+        "matches_expectation": true
+      },
+      {
+        "case_id": "A2_thick_470uF",
+        "cable_label": "Short thick 18 AWG cable (0.22 ohm) + 470uF [COMPARISON]",
+        "cable_r_ohm": 0.22,
+        "bulk_cap_uf": 470,
+        "bulk_cap_esr_ohm": 0.1,
+        "rc_tau_ms": 0.179,
+        "stall_duration_ms": 15.0,
+        "v5_initial_v": 4.908,
+        "v5_min_v": 4.09,
+        "v5_steady_state_v": 4.09,
+        "v_ldo_in_min_v": 3.75,
+        "v3v3_min_v": 3.3,
+        "ldo_headroom_v": 0.2,
+        "servo_brownout": false,
+        "mcu_brownout": false,
+        "expected_outcome": "PASS",
+        "matches_expectation": true
+      },
+      {
+        "case_id": "B1_skinny_1000uF",
+        "cable_label": "Skinny USB/bench cord (0.60 ohm) + 1000uF [REJECTED]",
+        "cable_r_ohm": 0.6,
+        "bulk_cap_uf": 1000,
+        "bulk_cap_esr_ohm": 0.05,
+        "rc_tau_ms": 0.71,
+        "stall_duration_ms": 15.0,
+        "v5_initial_v": 4.782,
+        "v5_min_v": 2.855,
+        "v5_steady_state_v": 2.855,
+        "v_ldo_in_min_v": 2.515,
+        "v3v3_min_v": 2.265,
+        "ldo_headroom_v": -1.035,
+        "servo_brownout": true,
+        "mcu_brownout": true,
+        "expected_outcome": "REJECT_ANTI_PATTERN",
+        "matches_expectation": true
+      },
+      {
+        "case_id": "B2_skinny_470uF",
+        "cable_label": "Skinny USB/bench cord (0.60 ohm) + 470uF [REJECTED]",
+        "cable_r_ohm": 0.6,
+        "bulk_cap_uf": 470,
+        "bulk_cap_esr_ohm": 0.1,
+        "rc_tau_ms": 0.357,
+        "stall_duration_ms": 15.0,
+        "v5_initial_v": 4.782,
+        "v5_min_v": 2.855,
+        "v5_steady_state_v": 2.855,
+        "v_ldo_in_min_v": 2.515,
+        "v3v3_min_v": 2.265,
+        "ldo_headroom_v": -1.035,
+        "servo_brownout": true,
+        "mcu_brownout": true,
+        "expected_outcome": "REJECT_ANTI_PATTERN",
+        "matches_expectation": true
+      }
+    ],
+    "engineering_conclusion": "Over a 15ms stall, RC time constants (0.13-0.71 ms) are >20x shorter than the stall duration, so steady-state cable IR drop dominates bulk cap capacitance. Short thick 18 AWG leads (<=0.22 ohm) keep 3.3V MCU rail flat at 3.30V; skinny 0.60 ohm leads brown out both servos and MCU even with 1000uF."
+  },
+  "netlist_inspection": {
+    "exists": true,
+    "path": "/Users/h/Desktop/PROJECTS/Engineering/F2F/hardware/electrical/power_bus_stall.cir",
+    "line_count": 143,
+    "defined_params": 18,
+    "structural_syntax_ok": true,
+    "errors": []
+  },
+  "ngspice_execution": {
+    "ngspice_installed": true,
+    "ngspice_path": "/opt/homebrew/bin/ngspice",
+    "ngspice_status": "ngspice_executed_ok",
+    "verification_tier": "ngspice_verified",
+    "return_code": 0,
+    "measurements": {
+      "batt_min": 12.28321,
+      "v5_thick_1000": 4.09,
+      "v3_thick_1000": 3.3,
+      "v5_thick_470": 4.09,
+      "v3_thick_470": 3.3,
+      "v5_skinny_1000": 2.855,
+      "v3_skinny_1000": 2.340596,
+      "v5_skinny_470": 2.855,
+      "v3_skinny_470": 2.340596
+    },
+    "stderr_tail": ""
+  }
+}

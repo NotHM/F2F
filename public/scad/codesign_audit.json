@@ -1,0 +1,867 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-23T09:18:26.437956+00:00",
+  "verification_tier": "manifold3d_trimesh_and_ngspice_verified",
+  "physically_verified": false,
+  "all_gates_passed": true,
+  "summary": {
+    "total_stls": 20,
+    "printable_parts_passed": 14,
+    "printable_parts_total": 14,
+    "rom_sweeps_passed": 7,
+    "rom_sweeps_total": 7,
+    "ligament_checks_passed": 30,
+    "ligament_checks_total": 30,
+    "driver_sweeps_passed": 30,
+    "driver_sweeps_total": 30,
+    "erc_passed": true,
+    "erc_tier": "ngspice_verified",
+    "controller_dry_run_passed": true,
+    "total_web_assets_mb": 8.81
+  },
+  "printable_parts": [
+    {
+      "id": "cradle_2212_print",
+      "file": "scad/exports/print/cradle_2212_print.stl",
+      "triangles": 5978,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        44.4,
+        39.5,
+        10.0
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 1246.81,
+      "overhang_pct": 0.663,
+      "volume_mm3": 7534.41,
+      "est_mass_g_pla_20pct": 3.92,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42); 1 float32 pinch edge(s) resolved by Manifold3D"
+    },
+    {
+      "id": "cradle_t200_print",
+      "file": "scad/exports/print/cradle_t200_print.stl",
+      "triangles": 5844,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        44.4,
+        39.5,
+        8.0
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 1232.98,
+      "overhang_pct": 0.736,
+      "volume_mm3": 7081.81,
+      "est_mass_g_pla_20pct": 3.69,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    },
+    {
+      "id": "dc_floor_hatch_print",
+      "file": "scad/exports/print/dc_floor_hatch_print.stl",
+      "triangles": 1176,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        36.4,
+        29.4,
+        5.4
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 966.7,
+      "overhang_pct": 1.311,
+      "volume_mm3": 2509.63,
+      "est_mass_g_pla_20pct": 1.31,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    },
+    {
+      "id": "dc_hull_print",
+      "file": "scad/exports/print/dc_hull_print.stl",
+      "triangles": 2660,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        206.7,
+        77.2,
+        61.43
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 8062.03,
+      "overhang_pct": 0.413,
+      "volume_mm3": 465329.48,
+      "est_mass_g_pla_20pct": 242.34,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    },
+    {
+      "id": "du_dive_plane_print",
+      "file": "scad/exports/print/du_dive_plane_print.stl",
+      "triangles": 1346,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        14.5,
+        17.1,
+        5.2
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 159.73,
+      "overhang_pct": 2.535,
+      "volume_mm3": 547.72,
+      "est_mass_g_pla_20pct": 0.29,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    },
+    {
+      "id": "du_dorsal_door_print",
+      "file": "scad/exports/print/du_dorsal_door_print.stl",
+      "triangles": 1534,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        73.0,
+        22.0,
+        4.8
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 1037.72,
+      "overhang_pct": 1.253,
+      "volume_mm3": 3150.39,
+      "est_mass_g_pla_20pct": 1.64,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    },
+    {
+      "id": "du_hull_aft_print",
+      "file": "scad/exports/print/du_hull_aft_print.stl",
+      "triangles": 1262,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        59.0,
+        87.5,
+        116.0
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 2890.18,
+      "overhang_pct": 0.945,
+      "volume_mm3": 148420.2,
+      "est_mass_g_pla_20pct": 77.3,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    },
+    {
+      "id": "du_hull_fore_print",
+      "file": "scad/exports/print/du_hull_fore_print.stl",
+      "triangles": 1534,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        59.0,
+        87.5,
+        126.0
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 2879.45,
+      "overhang_pct": 1.389,
+      "volume_mm3": 153065.68,
+      "est_mass_g_pla_20pct": 79.72,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    },
+    {
+      "id": "du_ventral_door_print",
+      "file": "scad/exports/print/du_ventral_door_print.stl",
+      "triangles": 1258,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        70.0,
+        20.8,
+        4.6
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 915.51,
+      "overhang_pct": 1.238,
+      "volume_mm3": 2764.6,
+      "est_mass_g_pla_20pct": 1.44,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    },
+    {
+      "id": "ec3_brick_1to5_print",
+      "file": "scad/exports/print/ec3_brick_1to5_print.stl",
+      "triangles": 3418,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        107.0,
+        80.0,
+        100.0
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 7723.5,
+      "overhang_pct": 0.166,
+      "volume_mm3": 599037.72,
+      "est_mass_g_pla_20pct": 311.98,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42); 2 float32 pinch edge(s) resolved by Manifold3D"
+    },
+    {
+      "id": "mother_print",
+      "file": "scad/exports/print/mother_print.stl",
+      "triangles": 3694,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        198.0,
+        90.56,
+        66.22
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 5514.9,
+      "overhang_pct": 1.102,
+      "volume_mm3": 529022.79,
+      "est_mass_g_pla_20pct": 275.52,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    },
+    {
+      "id": "rim_drive_pod75_print",
+      "file": "scad/exports/print/rim_drive_pod75_print.stl",
+      "triangles": 5322,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        96.67,
+        96.67,
+        52.5
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 4456.29,
+      "overhang_pct": 2.414,
+      "volume_mm3": 109536.11,
+      "est_mass_g_pla_20pct": 57.05,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    },
+    {
+      "id": "test_coupon",
+      "file": "scad/exports/print/test_coupon.stl",
+      "triangles": 5890,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        74.0,
+        46.0,
+        10.0
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 3005.43,
+      "overhang_pct": 0.552,
+      "volume_mm3": 16505.4,
+      "est_mass_g_pla_20pct": 8.6,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    },
+    {
+      "id": "turtle_print",
+      "file": "scad/exports/print/turtle_print.stl",
+      "triangles": 3576,
+      "watertight": true,
+      "is_volume": true,
+      "n_solids": 1,
+      "bbox_mm": [
+        200.0,
+        99.17,
+        77.5
+      ],
+      "fits_220mm_bed": true,
+      "bed_area_mm2": 5511.41,
+      "overhang_pct": 0.893,
+      "volume_mm3": 721708.0,
+      "est_mass_g_pla_20pct": 375.87,
+      "passed": true,
+      "notes": "z_min=0.00 mm; PLA 20% infill est (vol*1.24e-3*0.42)"
+    }
+  ],
+  "ligament_checks": [
+    {
+      "id": "cradle_2212_print_hull_mount_1",
+      "part": "cradle_2212_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_hull_mount_2",
+      "part": "cradle_2212_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_hull_mount_3",
+      "part": "cradle_2212_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_hull_mount_4",
+      "part": "cradle_2212_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_motor2212_mount_1",
+      "part": "cradle_2212_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_motor2212_mount_2",
+      "part": "cradle_2212_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_motor2212_mount_3",
+      "part": "cradle_2212_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_motor2212_mount_4",
+      "part": "cradle_2212_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_hull_mount_1",
+      "part": "cradle_t200_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_hull_mount_2",
+      "part": "cradle_t200_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_hull_mount_3",
+      "part": "cradle_t200_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_hull_mount_4",
+      "part": "cradle_t200_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_t200_mount_1",
+      "part": "cradle_t200_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_t200_mount_2",
+      "part": "cradle_t200_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_t200_mount_3",
+      "part": "cradle_t200_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_t200_mount_4",
+      "part": "cradle_t200_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "du_hull_aft_print_m3_auto_1",
+      "part": "du_hull_aft_print",
+      "hole_d_mm": 2.85,
+      "probe_r_mm": 3.375,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "du_hull_aft_print_m3_auto_2",
+      "part": "du_hull_aft_print",
+      "hole_d_mm": 2.85,
+      "probe_r_mm": 3.375,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "du_hull_aft_print_m3_auto_3",
+      "part": "du_hull_aft_print",
+      "hole_d_mm": 2.85,
+      "probe_r_mm": 3.375,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "du_hull_aft_print_m3_auto_4",
+      "part": "du_hull_aft_print",
+      "hole_d_mm": 2.85,
+      "probe_r_mm": 3.375,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "du_hull_fore_print_m3_auto_1",
+      "part": "du_hull_fore_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "du_hull_fore_print_m3_auto_2",
+      "part": "du_hull_fore_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "du_hull_fore_print_m3_auto_3",
+      "part": "du_hull_fore_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "du_hull_fore_print_m3_auto_4",
+      "part": "du_hull_fore_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "rim_drive_pod75_print_flange_bolt_1",
+      "part": "rim_drive_pod75_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "rim_drive_pod75_print_flange_bolt_2",
+      "part": "rim_drive_pod75_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "rim_drive_pod75_print_flange_bolt_3",
+      "part": "rim_drive_pod75_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "rim_drive_pod75_print_flange_bolt_4",
+      "part": "rim_drive_pod75_print",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "test_coupon_m3_clearance",
+      "part": "test_coupon",
+      "hole_d_mm": 3.4,
+      "probe_r_mm": 3.65,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    },
+    {
+      "id": "test_coupon_m3_pilot",
+      "part": "test_coupon",
+      "hole_d_mm": 2.85,
+      "probe_r_mm": 3.375,
+      "samples_inside": 8,
+      "samples_total": 8,
+      "passed": true
+    }
+  ],
+  "driver_access_sweeps": [
+    {
+      "id": "cradle_2212_print_hull_mount_1_driver",
+      "part": "cradle_2212_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_hull_mount_2_driver",
+      "part": "cradle_2212_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_hull_mount_3_driver",
+      "part": "cradle_2212_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_hull_mount_4_driver",
+      "part": "cradle_2212_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_motor2212_mount_1_driver",
+      "part": "cradle_2212_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_motor2212_mount_2_driver",
+      "part": "cradle_2212_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_motor2212_mount_3_driver",
+      "part": "cradle_2212_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_2212_print_motor2212_mount_4_driver",
+      "part": "cradle_2212_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_hull_mount_1_driver",
+      "part": "cradle_t200_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_hull_mount_2_driver",
+      "part": "cradle_t200_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_hull_mount_3_driver",
+      "part": "cradle_t200_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_hull_mount_4_driver",
+      "part": "cradle_t200_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_t200_mount_1_driver",
+      "part": "cradle_t200_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_t200_mount_2_driver",
+      "part": "cradle_t200_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_t200_mount_3_driver",
+      "part": "cradle_t200_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "cradle_t200_print_t200_mount_4_driver",
+      "part": "cradle_t200_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "du_hull_aft_print_m3_auto_1_driver",
+      "part": "du_hull_aft_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "du_hull_aft_print_m3_auto_2_driver",
+      "part": "du_hull_aft_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "du_hull_aft_print_m3_auto_3_driver",
+      "part": "du_hull_aft_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "du_hull_aft_print_m3_auto_4_driver",
+      "part": "du_hull_aft_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "du_hull_fore_print_m3_auto_1_driver",
+      "part": "du_hull_fore_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "du_hull_fore_print_m3_auto_2_driver",
+      "part": "du_hull_fore_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "du_hull_fore_print_m3_auto_3_driver",
+      "part": "du_hull_fore_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "du_hull_fore_print_m3_auto_4_driver",
+      "part": "du_hull_fore_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "rim_drive_pod75_print_flange_bolt_1_driver",
+      "part": "rim_drive_pod75_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "rim_drive_pod75_print_flange_bolt_2_driver",
+      "part": "rim_drive_pod75_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "rim_drive_pod75_print_flange_bolt_3_driver",
+      "part": "rim_drive_pod75_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "rim_drive_pod75_print_flange_bolt_4_driver",
+      "part": "rim_drive_pod75_print",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "test_coupon_m3_clearance_driver",
+      "part": "test_coupon",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "test_coupon_m3_pilot_driver",
+      "part": "test_coupon",
+      "cylinder_mm": "8x55",
+      "overlap_mm3": 0.0,
+      "passed": true
+    }
+  ],
+  "rom_sweeps": [
+    {
+      "id": "du_dorsal_door_rom",
+      "part": "du_dorsal_door_asm_frame",
+      "angles_deg": [
+        0,
+        41,
+        82
+      ],
+      "max_overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "du_ventral_door_rom",
+      "part": "du_ventral_door_asm_frame",
+      "angles_deg": [
+        0,
+        39,
+        78
+      ],
+      "max_overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "du_dive_plane_rom",
+      "part": "du_dive_plane_asm_frame",
+      "angles_deg": [
+        -30,
+        0,
+        30
+      ],
+      "max_overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "dc_floor_hatch_rom",
+      "part": "dc_floor_hatch_asm_frame",
+      "angles_deg": [
+        0,
+        40,
+        81
+      ],
+      "max_overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "daughter_u_pairwise_du_dorsal_door_asm_frame_vs_du_ventral_door_asm_frame",
+      "part": "du_dorsal_door_asm_frame+du_ventral_door_asm_frame",
+      "angles_deg": [
+        0,
+        50,
+        100
+      ],
+      "max_overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "daughter_u_pairwise_du_dorsal_door_asm_frame_vs_du_dive_plane_asm_frame",
+      "part": "du_dorsal_door_asm_frame+du_dive_plane_asm_frame",
+      "angles_deg": [
+        0,
+        50,
+        100
+      ],
+      "max_overlap_mm3": 0.0,
+      "passed": true
+    },
+    {
+      "id": "daughter_u_pairwise_du_ventral_door_asm_frame_vs_du_dive_plane_asm_frame",
+      "part": "du_ventral_door_asm_frame+du_dive_plane_asm_frame",
+      "angles_deg": [
+        0,
+        50,
+        100
+      ],
+      "max_overlap_mm3": 0.0,
+      "passed": true
+    }
+  ]
+}

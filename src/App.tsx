@@ -8,6 +8,7 @@ import type {
   BatteryTelemetry,
   BayActuatorState,
   CameraPreset,
+  DetailRenderMode,
   DiveTelemetry,
   FabTelemetry,
   GigaYardStationId,
@@ -15,6 +16,7 @@ import type {
   IsolationMode,
   ManufacturingMode,
   PartRuntimeState,
+  ScadInspectAssetId,
   SimPhase,
   VesselId,
 } from './cad/types';
@@ -27,6 +29,8 @@ import { TopBar } from './components/TopBar';
 
 export default function App() {
   const [activeVessel, setActiveVessel] = useState<VesselId>('factory');
+  const [detailRenderMode, setDetailRenderMode] = useState<DetailRenderMode>('procedural');
+  const [scadInspectAsset, setScadInspectAsset] = useState<ScadInspectAssetId | null>(null);
   const [manufacturingMode, setManufacturingMode] = useState<ManufacturingMode>('gigayard_v2');
   const [gigaYardStation, setGigaYardStation] = useState<GigaYardStationId>('overview');
   const [gigaYardStationSeq, setGigaYardStationSeq] = useState(0);
@@ -151,7 +155,8 @@ export default function App() {
     document.body.dataset.vessel = activeVessel;
     document.body.dataset.phase = phase;
     document.body.dataset.isolation = isolationMode;
-  }, [activeVessel, phase, isolationMode]);
+    document.body.dataset.renderMode = detailRenderMode;
+  }, [activeVessel, phase, isolationMode, detailRenderMode]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -186,6 +191,26 @@ export default function App() {
 
   const handleSelectVessel = useCallback((id: VesselId) => {
     setActiveVessel(id);
+    setScadInspectAsset(null);
+    setCameraPreset('overview');
+    setCameraPresetSeq((n) => n + 1);
+  }, []);
+
+  const handleInspectScadAsset = useCallback((assetId: ScadInspectAssetId) => {
+    setSpecsModalOpen(false);
+    setDetailRenderMode('scad_precision');
+    if (
+      assetId === 'factory' ||
+      assetId === 'turtle' ||
+      assetId === 'mother' ||
+      assetId === 'daughter_u' ||
+      assetId === 'daughter_c'
+    ) {
+      setActiveVessel(assetId);
+      setScadInspectAsset(null);
+    } else {
+      setScadInspectAsset(assetId);
+    }
     setCameraPreset('overview');
     setCameraPresetSeq((n) => n + 1);
   }, []);
@@ -347,6 +372,8 @@ export default function App() {
     <main className="relative w-full h-full overflow-hidden bg-[#060c17]">
       <CadViewport
         activeVessel={activeVessel}
+        detailRenderMode={detailRenderMode}
+        scadInspectAsset={scadInspectAsset}
         manufacturingMode={manufacturingMode}
         gigaYardStation={gigaYardStation}
         gigaYardStationSeq={gigaYardStationSeq}
@@ -427,6 +454,8 @@ export default function App() {
 
             <FleetBaysPanel
               activeVessel={activeVessel}
+              detailRenderMode={detailRenderMode}
+              scadInspectAsset={scadInspectAsset}
               manufacturingMode={manufacturingMode}
               gigaYardStation={gigaYardStation}
               bays={bays}
@@ -437,6 +466,13 @@ export default function App() {
               collapsed={rightCollapsed}
               onToggleCollapse={() => setRightCollapsed((p) => !p)}
               onSelectVessel={handleSelectVessel}
+              onChangeDetailRenderMode={(mode) => {
+                setDetailRenderMode(mode);
+                if (mode === 'procedural') {
+                  setScadInspectAsset(null);
+                }
+              }}
+              onSelectScadInspectAsset={setScadInspectAsset}
               onChangeManufacturingMode={setManufacturingMode}
               onSelectGigaYardStation={(st) => {
                 setGigaYardStation(st);
@@ -495,6 +531,7 @@ export default function App() {
         manufacturingMode={manufacturingMode}
         batteryChemistry={batteryChemistry}
         onChangeManufacturingMode={setManufacturingMode}
+        onInspectScadAsset={handleInspectScadAsset}
         onClose={() => setSpecsModalOpen(false)}
       />
     </main>

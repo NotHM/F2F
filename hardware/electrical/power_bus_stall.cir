@@ -1,0 +1,157 @@
+* F2F 1:12 Daughter-U Demonstrator - Power Bus Simultaneous Stall & Brownout Netlist
+* ================================================================================
+* Syntactically valid Ngspice transient simulation comparing:
+*   1) 4S LiFePO4 12.8V main bus under ESC startup step (4.5A, 15ms) + UBEC reflected load
+*   2) 4x MG90S 15ms simultaneous stall (3.0A pulse) + 0.25A XIAO ESP32-S3 MCU load across:
+*        Case A1: Short thick cable (0.22 ohm) + 1000uF bulk cap (RECOMMENDED DESIGN)
+*        Case A2: Short thick cable (0.22 ohm) +  470uF bulk cap (bulk cap comparison)
+*        Case B1: Skinny USB/bench  (0.60 ohm) + 1000uF bulk cap (REJECTED ANTI-PATTERN)
+*        Case B2: Skinny USB/bench  (0.60 ohm) +  470uF bulk cap (REJECTED ANTI-PATTERN)
+*   3) 1N5819 Schottky anti-backfeed diode + 100uF local MCU cap + 3.3V LDO dropout probe
+*
+* Run with: ngspice -b power_bus_stall.cir
+* Design criteria:
+*   - V(batt_bus) >= 11.20 V (4S LiFePO4 LVC abort threshold)
+*   - V(v5_a1)    >=  4.00 V (MG90S servo rail floor)
+*   - V(v3v3_a1)  >=  3.00 V (XIAO ESP32-S3 brownout detector threshold; target 3.30 V flat)
+* ================================================================================
+
+.param V_BATT=12.8
+.param R_BATT_ESR=0.045
+.param R_FUSE=0.012
+.param R_MAIN_HARNESS=0.030
+
+.param V_UBEC=5.0
+.param R_UBEC=0.060
+.param R_CABLE_THICK=0.220
+.param R_CABLE_SKINNY=0.600
+.param L_CABLE=1.5u
+
+.param C_BULK_HI=1000u
+.param R_ESR_HI=0.050
+.param C_BULK_LO=470u
+.param R_ESR_LO=0.100
+
+.param C_MCU_LOC=100u
+.param R_MCU_ESR=0.120
+.param C_MCU_CER=0.1u
+.param V_LDO_NOM=3.30
+.param V_LDO_DO=0.25
+
+* 1N5819 Schottky Barrier Diode (40V, 1A, Vf ~ 0.34V @ 0.25A)
+.model D1N5819 D(Is=3.17e-5 N=1.08 Rs=0.055 Cjo=110p M=0.35 Vj=0.4 Bv=40 Ibv=1m)
+
+* ================================================================================
+* STAGE 1: 4S LiFePO4 MAIN BATTERY BUS + T200/2212 ESC STARTUP STEP (15ms)
+* ================================================================================
+V_batt    batt_int 0 DC {V_BATT}
+R_batt    batt_int batt_term {R_BATT_ESR}
+R_fuse    batt_term batt_fused {R_FUSE}
+R_harness batt_fused batt_bus {R_MAIN_HARNESS}
+L_main    batt_bus batt_esc 0.8u
+C_esc_in  batt_esc 0 470u IC={V_BATT}
+R_esc_esr batt_esc 0 100k
+
+* ESC idle 0.3A -> 4.5A startup step at t=5ms for 15ms (conservative tank-mode ramp)
+I_esc_step batt_esc 0 PULSE(0.30 4.50 5m 200u 200u 15m 50m)
+* Reflected UBEC input current on 12.8V bus during 4x MG90S 3.0A + 0.25A MCU peak (~1.44A @ 88% eff)
+I_ubec_ref batt_bus 0 PULSE(0.15 1.44 5m 100u 100u 15m 50m)
+
+* ================================================================================
+* CASE A1: SHORT THICK CABLE (0.22 ohm) + 1000uF BULK CAP (RECOMMENDED)
+* ================================================================================
+V_ubec_a1   ubec_a1 0 DC {V_UBEC}
+R_ubec_a1   ubec_a1 src_a1 {R_UBEC}
+R_cab_a1    src_a1 cab_a1 {R_CABLE_THICK}
+L_cab_a1    cab_a1 v5_a1 {L_CABLE}
+R_esr_a1    v5_a1 cap_a1 {R_ESR_HI}
+C_bulk_a1   cap_a1 0 {C_BULK_HI} IC={V_UBEC}
+* 4x MG90S: 0.08A idle -> 3.00A simultaneous 15ms stall pulse
+I_stall_a1  v5_a1 0 PULSE(0.08 3.00 5m 100u 100u 15m 50m)
+* Anti-backfeed 1N5819 diode -> XIAO ESP32-S3 local input cap & 3.3V LDO probe
+D_iso_a1    v5_a1 vldo_in_a1 D1N5819
+R_mcap_a1   vldo_in_a1 mcap_a1 {R_MCU_ESR}
+C_mloc_a1   mcap_a1 0 {C_MCU_LOC} IC=4.66
+C_mcer_a1   vldo_in_a1 0 {C_MCU_CER} IC=4.66
+I_mcu_a1    vldo_in_a1 0 DC 0.25
+B_ldo_a1    v3v3_a1 0 V = min({V_LDO_NOM}, max(0, v(vldo_in_a1) - {V_LDO_DO}))
+R_ldo_a1    v3v3_a1 0 1k
+
+* ================================================================================
+* CASE A2: SHORT THICK CABLE (0.22 ohm) + 470uF BULK CAP
+* ================================================================================
+V_ubec_a2   ubec_a2 0 DC {V_UBEC}
+R_ubec_a2   ubec_a2 src_a2 {R_UBEC}
+R_cab_a2    src_a2 cab_a2 {R_CABLE_THICK}
+L_cab_a2    cab_a2 v5_a2 {L_CABLE}
+R_esr_a2    v5_a2 cap_a2 {R_ESR_LO}
+C_bulk_a2   cap_a2 0 {C_BULK_LO} IC={V_UBEC}
+I_stall_a2  v5_a2 0 PULSE(0.08 3.00 5m 100u 100u 15m 50m)
+D_iso_a2    v5_a2 vldo_in_a2 D1N5819
+R_mcap_a2   vldo_in_a2 mcap_a2 {R_MCU_ESR}
+C_mloc_a2   mcap_a2 0 {C_MCU_LOC} IC=4.66
+C_mcer_a2   vldo_in_a2 0 {C_MCU_CER} IC=4.66
+I_mcu_a2    vldo_in_a2 0 DC 0.25
+B_ldo_a2    v3v3_a2 0 V = min({V_LDO_NOM}, max(0, v(vldo_in_a2) - {V_LDO_DO}))
+R_ldo_a2    v3v3_a2 0 1k
+
+* ================================================================================
+* CASE B1: SKINNY USB/BENCH CABLE (0.60 ohm) + 1000uF BULK CAP (REJECTED)
+* ================================================================================
+V_ubec_b1   ubec_b1 0 DC {V_UBEC}
+R_ubec_b1   ubec_b1 src_b1 {R_UBEC}
+R_cab_b1    src_b1 cab_b1 {R_CABLE_SKINNY}
+L_cab_b1    cab_b1 v5_b1 {L_CABLE}
+R_esr_b1    v5_b1 cap_b1 {R_ESR_HI}
+C_bulk_b1   cap_b1 0 {C_BULK_HI} IC={V_UBEC}
+I_stall_b1  v5_b1 0 PULSE(0.08 3.00 5m 100u 100u 15m 50m)
+D_iso_b1    v5_b1 vldo_in_b1 D1N5819
+R_mcap_b1   vldo_in_b1 mcap_b1 {R_MCU_ESR}
+C_mloc_b1   mcap_b1 0 {C_MCU_LOC} IC=4.66
+C_mcer_b1   vldo_in_b1 0 {C_MCU_CER} IC=4.66
+I_mcu_b1    vldo_in_b1 0 DC 0.25
+B_ldo_b1    v3v3_b1 0 V = min({V_LDO_NOM}, max(0, v(vldo_in_b1) - {V_LDO_DO}))
+R_ldo_b1    v3v3_b1 0 1k
+
+* ================================================================================
+* CASE B2: SKINNY USB/BENCH CABLE (0.60 ohm) + 470uF BULK CAP (REJECTED)
+* ================================================================================
+V_ubec_b2   ubec_b2 0 DC {V_UBEC}
+R_ubec_b2   ubec_b2 src_b2 {R_UBEC}
+R_cab_b2    src_b2 cab_b2 {R_CABLE_SKINNY}
+L_cab_b2    cab_b2 v5_b2 {L_CABLE}
+R_esr_b2    v5_b2 cap_b2 {R_ESR_LO}
+C_bulk_b2   cap_b2 0 {C_BULK_LO} IC={V_UBEC}
+I_stall_b2  v5_b2 0 PULSE(0.08 3.00 5m 100u 100u 15m 50m)
+D_iso_b2    v5_b2 vldo_in_b2 D1N5819
+R_mcap_b2   vldo_in_b2 mcap_b2 {R_MCU_ESR}
+C_mloc_b2   mcap_b2 0 {C_MCU_LOC} IC=4.66
+C_mcer_b2   vldo_in_b2 0 {C_MCU_CER} IC=4.66
+I_mcu_b2    vldo_in_b2 0 DC 0.25
+B_ldo_b2    v3v3_b2 0 V = min({V_LDO_NOM}, max(0, v(vldo_in_b2) - {V_LDO_DO}))
+R_ldo_b2    v3v3_b2 0 1k
+
+* ================================================================================
+* TRANSIENT ANALYSIS & AUTOMATED DROOP MEASUREMENTS
+* ================================================================================
+.tran 10u 30m uic
+
+.control
+  set noaskquit
+  run
+  meas tran batt_min      MIN v(batt_esc)  FROM=4m TO=25m
+  meas tran v5_thick_1000 MIN v(v5_a1)     FROM=4m TO=25m
+  meas tran v3_thick_1000 MIN v(v3v3_a1)   FROM=4m TO=25m
+  meas tran v5_thick_470  MIN v(v5_a2)     FROM=4m TO=25m
+  meas tran v3_thick_470  MIN v(v3v3_a2)   FROM=4m TO=25m
+  meas tran v5_skinny_1000 MIN v(v5_b1)    FROM=4m TO=25m
+  meas tran v3_skinny_1000 MIN v(v3v3_b1)  FROM=4m TO=25m
+  meas tran v5_skinny_470  MIN v(v5_b2)    FROM=4m TO=25m
+  meas tran v3_skinny_470  MIN v(v3v3_b2)  FROM=4m TO=25m
+  echo "=== F2F 1:12 DAUGHTER-U NGSPICE TRANSIENT SUMMARY ==="
+  print batt_min v5_thick_1000 v3_thick_1000 v5_thick_470 v3_thick_470
+  print v5_skinny_1000 v3_skinny_1000 v5_skinny_470 v3_skinny_470
+  quit
+.endc
+
+.end

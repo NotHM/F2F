@@ -7,15 +7,19 @@ import type {
   BayActuatorState,
   CameraPreset,
   ContainerLoadout,
+  DetailRenderMode,
   GigaYardStationId,
   HeloMode,
   ManufacturingMode,
   PumpThrottleLevel,
+  ScadInspectAssetId,
   VesselId,
 } from '../cad/types';
 
 interface FleetBaysPanelProps {
   activeVessel: VesselId;
+  detailRenderMode: DetailRenderMode;
+  scadInspectAsset: ScadInspectAssetId | null;
   manufacturingMode: ManufacturingMode;
   gigaYardStation: GigaYardStationId;
   bays: BayActuatorState;
@@ -26,6 +30,8 @@ interface FleetBaysPanelProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
   onSelectVessel: (id: VesselId) => void;
+  onChangeDetailRenderMode: (mode: DetailRenderMode) => void;
+  onSelectScadInspectAsset: (asset: ScadInspectAssetId | null) => void;
   onChangeManufacturingMode: (mode: ManufacturingMode) => void;
   onSelectGigaYardStation: (station: GigaYardStationId) => void;
   onUpdateBays: (patch: Partial<BayActuatorState>, selectPartId?: string, focusCam?: CameraPreset) => void;
@@ -50,6 +56,8 @@ const CAMERA_PRESETS: { id: CameraPreset; label: string }[] = [
 
 export const FleetBaysPanel: React.FC<FleetBaysPanelProps> = ({
   activeVessel,
+  detailRenderMode,
+  scadInspectAsset,
   manufacturingMode,
   gigaYardStation,
   bays,
@@ -60,6 +68,8 @@ export const FleetBaysPanel: React.FC<FleetBaysPanelProps> = ({
   collapsed,
   onToggleCollapse,
   onSelectVessel,
+  onChangeDetailRenderMode,
+  onSelectScadInspectAsset,
   onChangeManufacturingMode,
   onSelectGigaYardStation,
   onUpdateBays,
@@ -128,6 +138,66 @@ export const FleetBaysPanel: React.FC<FleetBaysPanelProps> = ({
                 </button>
               );
             })}
+          </div>
+
+          {/* CAD Mesh Mode Toggle (Procedural Animated vs OpenSCAD Manifold STL) */}
+          <div className="pt-1.5 border-t border-slate-700/70 flex flex-col gap-1">
+            <span className="text-[10px] font-semibold text-cyan-300 px-0.5">CAD Mesh Mode</span>
+            <div className="grid grid-cols-2 gap-1 bg-slate-900/90 p-1 rounded-lg border border-cyan-500/35">
+              <button
+                type="button"
+                onClick={() => onChangeDetailRenderMode('procedural')}
+                className={`px-1 py-1 rounded text-[9px] font-bold leading-tight transition ${
+                  detailRenderMode === 'procedural'
+                    ? 'bg-sky-400 text-slate-950'
+                    : 'text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                Procedural Animated
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeDetailRenderMode('scad_precision')}
+                className={`px-1 py-1 rounded text-[9px] font-bold leading-tight transition ${
+                  detailRenderMode === 'scad_precision'
+                    ? 'bg-emerald-400 text-slate-950'
+                    : 'text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                OpenSCAD Manifold STL
+              </button>
+            </div>
+            {detailRenderMode === 'scad_precision' && (
+              <div className="grid grid-cols-2 gap-1 pt-0.5">
+                {(
+                  [
+                    { id: null, label: 'Active Vessel' },
+                    { id: 'ec3_brick', label: 'ec³ Brick' },
+                    { id: 'rim_drive_pod', label: 'POD 75' },
+                    { id: 'test_coupon', label: 'Test Coupon' },
+                  ] as { id: ScadInspectAssetId | null; label: string }[]
+                ).map((item) => {
+                  const isActivePick =
+                    item.id === null
+                      ? scadInspectAsset === null || scadInspectAsset === activeVessel
+                      : scadInspectAsset === item.id;
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => onSelectScadInspectAsset(item.id)}
+                      className={`px-1.5 py-1 rounded-md text-[9.5px] font-semibold border transition ${
+                        isActivePick
+                          ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60'
+                          : 'bg-slate-900/80 hover:bg-slate-800 text-slate-300 border-slate-700'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Context-Aware Bay & Cargo Actuators */}

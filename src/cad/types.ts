@@ -1,4 +1,6 @@
 export type VesselId = 'factory' | 'turtle' | 'mother' | 'daughter_u' | 'daughter_c';
+export type DetailRenderMode = 'procedural' | 'scad_precision';
+export type ScadInspectAssetId = VesselId | 'ec3_brick' | 'rim_drive_pod' | 'test_coupon';
 export type SimPhase = 'fab' | 'dive';
 export type IsolationMode = 'all' | 'ghost' | 'solo';
 export type BuildMode = 'full' | 'docked';
@@ -426,4 +428,305 @@ export interface ManufacturingBomSummary {
   massBalanceErrorKg: number;
   maxPanelStressAt20mMpa: number;
   safetyFactorAt20m: number;
+}
+
+export interface ScadAssetMeta {
+  id: ScadInspectAssetId;
+  label: string;
+  shortLabel: string;
+  category: 'fleet' | 'detail_part';
+  stlPath: string;
+  renderPath: string;
+  scaleMode: 'vessel_mm_to_m' | 'turntable_fit';
+  turntableTargetSpanM?: number;
+  scaleLabel: string;
+  dimensionsMm: string;
+  description: string;
+}
+
+export interface CodesignPrintablePartAudit {
+  id: string;
+  file: string;
+  triangles: number;
+  watertight: boolean;
+  is_volume: boolean;
+  n_solids: number;
+  bbox_mm: [number, number, number];
+  fits_220mm_bed: boolean;
+  bed_area_mm2: number;
+  overhang_pct: number;
+  volume_mm3: number;
+  est_mass_g_pla_20pct: number;
+  passed: boolean;
+  notes: string;
+}
+
+export interface CodesignLigamentCheck {
+  id: string;
+  part: string;
+  hole_d_mm: number;
+  probe_r_mm: number;
+  samples_inside: number;
+  samples_total: number;
+  passed: boolean;
+}
+
+export interface CodesignDriverAccessSweep {
+  id: string;
+  part: string;
+  cylinder_mm: string;
+  overlap_mm3: number;
+  passed: boolean;
+}
+
+export interface CodesignRomSweep {
+  id: string;
+  part: string;
+  angles_deg: number[];
+  max_overlap_mm3: number;
+  passed: boolean;
+}
+
+export interface CodesignAuditSummary {
+  total_stls: number;
+  printable_parts_passed: number;
+  printable_parts_total: number;
+  rom_sweeps_passed: number;
+  rom_sweeps_total: number;
+  ligament_checks_passed: number;
+  ligament_checks_total: number;
+  driver_sweeps_passed: number;
+  driver_sweeps_total: number;
+  erc_passed: boolean;
+  erc_tier: string;
+  controller_dry_run_passed: boolean;
+  total_web_assets_mb: number;
+}
+
+export interface CodesignAuditReport {
+  schema_version: string;
+  generated_at?: string;
+  verification_tier: string;
+  physically_verified: boolean;
+  all_gates_passed: boolean;
+  summary: CodesignAuditSummary;
+  printable_parts: CodesignPrintablePartAudit[];
+  ligament_checks: CodesignLigamentCheck[];
+  driver_access_sweeps: CodesignDriverAccessSweep[];
+  rom_sweeps: CodesignRomSweep[];
+}
+
+export interface ErcRuleCheck {
+  rule_id: string;
+  name: string;
+  passed: boolean;
+  severity: string;
+  details: string;
+  metrics?: Record<string, unknown>;
+}
+
+export interface ErcServoRailCase {
+  case_id: string;
+  cable_label: string;
+  cable_r_ohm: number;
+  bulk_cap_uf: number;
+  v5_min_v: number;
+  v3v3_min_v: number;
+  servo_brownout: boolean;
+  mcu_brownout: boolean;
+  expected_outcome: string;
+  matches_expectation: boolean;
+}
+
+export interface ErcReportData {
+  schema_version: string;
+  generated_utc?: string;
+  verification_tier: string;
+  ngspice_status: string;
+  physically_verified: boolean;
+  erc_passed: boolean;
+  violation_count: number;
+  checks_run: number;
+  checks: ErcRuleCheck[];
+  analytical_transient_droop?: {
+    stall_pulse_ms: number;
+    simultaneous_servo_stall_a: number;
+    battery_esc_step?: {
+      v_batt_min_v: number;
+      lvc_abort_v: number;
+      passed: boolean;
+    };
+    servo_rail_cases: ErcServoRailCase[];
+    engineering_conclusion: string;
+  };
+  ngspice_execution?: {
+    ngspice_installed: boolean;
+    ngspice_status: string;
+    verification_tier: string;
+    return_code: number;
+    measurements?: Record<string, number>;
+  };
+}
+
+export interface PartsManifestAlternative {
+  model: string;
+  vendor: string;
+  envelope_mm?: Record<string, number>;
+  unit_mass_kg?: number;
+  torque_or_thrust_tradeoff?: string;
+  voltage_tradeoff?: string;
+  tradeoff?: string;
+  cost_range_usd?: [number, number];
+  price_range_usd?: [number, number];
+  price_range_usd_each?: [number, number];
+  cost_tradeoff?: string;
+  notes?: string;
+}
+
+export interface PartsManifestSubsystem {
+  id: string;
+  subsystem_group: string;
+  subsystem: string;
+  primary_part: {
+    model: string;
+    vendor: string;
+    replaces_v1: string;
+    applies_to: string;
+    approx_unit_cost_usd?: number;
+    approx_unit_cost_usd_per_kwh?: number;
+    approx_unit_cost_usd_per_m2?: number;
+    price_range_usd?: [number, number];
+    price_range_usd_per_kwh?: [number, number];
+    price_range_usd_per_m2?: [number, number];
+    confidence: string;
+  };
+  electrical_power_contract: {
+    voltage_v: {
+      min: number;
+      nominal: number;
+      max: number;
+      bus_type: string;
+    };
+    nominal_current_a: number;
+    peak_current_a: number;
+    power_kw: {
+      nominal: number;
+      peak: number;
+    };
+  };
+  drop_in_alternatives: PartsManifestAlternative[];
+  modular_swap_adapter: {
+    mechanical_interface: string;
+    electrical_interface: string;
+    swap_time_estimate_min?: number;
+    rework_notes?: string;
+  };
+}
+
+export interface ModularRepairPart {
+  part_id: string;
+  stl_file: string;
+  mass_g: number;
+  print_time_min: number;
+  color: string;
+  engraved_id: string;
+  swap_target: string;
+}
+
+export interface PartsManifestData {
+  schema_version: string;
+  project: string;
+  manifest_id: string;
+  generated_for: string[];
+  verification_status: {
+    sim_and_analytical_verified: boolean;
+    erc_tier: string;
+    fallback_tier_when_ngspice_absent?: string;
+    ngspice_verified_locally?: boolean;
+    ngspice_version?: string;
+    physically_verified: boolean;
+    honest_status_note: string;
+  };
+  price_disclaimer: string;
+  full_scale_fleet_cots: {
+    track_description: string;
+    subsystem_groups: string[];
+    subsystems: PartsManifestSubsystem[];
+  };
+  scale_1to12_daughter_u_demonstrator: {
+    track_description: string;
+    scale_ratio: string;
+    envelope_mm: {
+      length: number;
+      beam: number;
+      height: number;
+      max_single_printed_part_mm: number;
+      printer_bed_min_mm: [number, number];
+    };
+    logic_pullup_contract: {
+      controller_board: string;
+      vcc_pin_rail: string;
+      vcc_pin_voltage_v: number;
+      vcc_forbidden_voltage_v: number;
+      vplus_servo_rail: string;
+      vplus_servo_voltage_v: number;
+      rule: string;
+    };
+    power_and_isolation: {
+      battery: { model: string; controller_lvc_abort_v: number };
+      ubec: { model: string; output_continuous_a: number; simultaneous_4x_stall_a: number; stall_margin_ratio: number };
+      anti_backfeed: { diode: string; placement: string; usb_c_disconnect_rule: string };
+      system_safety_thresholds: {
+        tmax_abort_c: number;
+        vin_min_abort_v: number;
+        isum_max_abort_a: number;
+      };
+    };
+    components: {
+      mcu: {
+        id: string;
+        primary: { model: string; vendor: string; logic_voltage_v: number; price_range_usd: [number, number] };
+        drop_in_alternatives: PartsManifestAlternative[];
+      };
+      pwm_expander: {
+        id: string;
+        primary: { model: string; vendor: string; vcc_rail: string; vplus_rail: string; price_range_usd: [number, number] };
+        drop_in_alternatives: PartsManifestAlternative[];
+      };
+      bay_and_dive_plane_actuators: {
+        id: string;
+        quantity: number;
+        primary: {
+          model: string;
+          vendor: string;
+          power_rail: string;
+          simultaneous_4x_stall_a: number;
+          price_range_usd_each: [number, number];
+        };
+        drop_in_alternatives: PartsManifestAlternative[];
+        incompatible_lookalikes: {
+          model: string;
+          status: string;
+          hazard: string;
+        }[];
+      };
+      main_thruster: {
+        id: string;
+        quantity: number;
+        primary: {
+          model: string;
+          vendor: string;
+          power_rail: string;
+          price_range_usd: [number, number];
+        };
+        drop_in_alternatives: PartsManifestAlternative[];
+      };
+    };
+    have_vs_buy: {
+      fastener_simplicity_rule: string;
+      estimated_total_budget_build_usd: [number, number];
+      estimated_total_t200_build_usd: [number, number];
+    };
+    modular_repair_map: ModularRepairPart[];
+  };
 }
